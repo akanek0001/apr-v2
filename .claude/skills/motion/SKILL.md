@@ -261,10 +261,15 @@ const y = useTransform(scrollYProgress, [0, 1], [0, -300])
 
 **Vite**: `bun add motion` → `import { motion } from "motion/react"` (works out of the box)
 
-**Next.js App Router**: Requires `"use client"` directive or client component wrapper
+**Next.js App Router**:
 ```tsx
+// Client Component
 "use client"
 import { motion } from "motion/react"
+```
+```tsx
+// Server Component (elements only, serializable props)
+import * as motion from "motion/react-client"
 ```
 
 **Tailwind**: ⚠️ Remove `transition-*` classes (causes conflicts with Motion animations)

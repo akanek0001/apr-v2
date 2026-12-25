@@ -88,13 +88,10 @@ if [ "$USING_NEXTJS" = true ]; then
   cat > src/components/motion-client.tsx << 'EOF'
 "use client"
 
-// Optimized import for Next.js (reduces client JS bundle)
-import * as motion from "motion/react-client"
-
-export { motion }
-
-// Also export commonly used components
+// For use in Client Components.
+// In Server Components use: import * as motion from "motion/react-client"
 export {
+  motion,
   AnimatePresence,
   MotionConfig,
   LazyMotion,
@@ -106,7 +103,7 @@ export {
   useAnimate,
   useInView,
   useDragControls,
-} from "motion/react-client"
+} from "motion/react"
 EOF
 
   echo "✅ Created: src/components/motion-client.tsx"
@@ -116,7 +113,7 @@ EOF
   cat > src/components/MotionProvider.tsx << 'EOF'
 "use client"
 
-import { MotionConfig } from "motion/react-client"
+import { MotionConfig } from "motion/react"
 import { ReactNode } from "react"
 
 export function MotionProvider({ children }: { children: ReactNode }) {
@@ -135,7 +132,7 @@ EOF
   cat > src/components/AnimatedButton.tsx << 'EOF'
 "use client"
 
-import { motion } from "motion/react-client"
+import { motion } from "motion/react"
 
 export function AnimatedButton() {
   return (
@@ -203,10 +200,13 @@ if [ "$USING_NEXTJS" = true ]; then
   echo "     )"
   echo "   }"
   echo ""
-  echo "2. Use Motion in any component:"
+  echo "2. Use Motion in Client Components:"
   echo "   import { motion } from '@/components/motion-client'"
   echo "   "
   echo "   <motion.div animate={{ opacity: 1 }}>Content</motion.div>"
+  echo ""
+  echo "   In Server Components:"
+  echo "   import * as motion from 'motion/react-client'"
   echo ""
   echo "3. See example:"
   echo "   import { AnimatedButton } from '@/components/AnimatedButton'"

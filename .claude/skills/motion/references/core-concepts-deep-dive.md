@@ -335,7 +335,7 @@ const y = useTransform(scrollYProgress, [0, 1], [0, -500])
 // Map to degrees
 const rotate = useTransform(scrollYProgress, [0, 1], [0, 360])
 
-// Map to colors (requires motion/react-client)
+// Map to colors
 const backgroundColor = useTransform(
   scrollYProgress,
   [0, 0.5, 1],

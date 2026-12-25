@@ -602,7 +602,7 @@ export function LayoutAnimationsDemo() {
  *
  * "use client"
  *
- * import { motion, LayoutGroup } from "motion/react-client"
+ * import { motion, LayoutGroup } from "motion/react"
  *
  * See ../references/nextjs-integration.md for comprehensive guide
  */

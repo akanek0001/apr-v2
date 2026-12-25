@@ -21,7 +21,7 @@ export default function Page() {
 // MUST add "use client" directive
 "use client"
 
-import { motion } from "motion/react-client" // Optimized import
+import { motion } from "motion/react"
 
 export default function Page() {
   return <motion.div animate={{ opacity: 1 }}>Content</motion.div>
@@ -46,7 +46,7 @@ Add `"use client"` directive at the top of any file using Motion:
 ```tsx
 "use client"
 
-import { motion } from "motion/react-client" // Optimized for Next.js
+import { motion } from "motion/react"
 
 export default function Page() {
   return (
@@ -70,37 +70,13 @@ export default function Page() {
 
 ---
 
-### Pattern 2: Wrapper Component (Recommended)
+### Pattern 2: Server Component with `motion/react-client` (Recommended)
 
-Create a reusable Client Component wrapper to avoid repeating `"use client"`:
-
-**File**: `src/components/motion-client.tsx`
-```tsx
-"use client"
-
-// Optimized import for Next.js (reduces client JS)
-import * as motion from "motion/react-client"
-
-export { motion }
-
-// Also export commonly used components/hooks
-export {
-  AnimatePresence,
-  MotionConfig,
-  LazyMotion,
-  LayoutGroup,
-  useMotionValue,
-  useTransform,
-  useScroll,
-  useSpring,
-  useAnimate,
-  useInView,
-} from "motion/react-client"
-```
+`motion/react-client` exports one named component per element (`div`, `button`, ...), for use in Server Components. Import it as a namespace. No `"use client"` is needed in your file.
 
 **File**: `src/app/page.tsx` (Server Component)
 ```tsx
-import { motion } from "@/components/motion-client"
+import * as motion from "motion/react-client"
 
 export default function Page() {
   return (
@@ -109,19 +85,20 @@ export default function Page() {
       animate={{ opacity: 1 }}
     >
       This page is a Server Component!
-      Motion wrapper is a Client Component.
     </motion.div>
   )
 }
 ```
 
 **Pros**:
-- ✅ Server Components can use Motion via wrapper
-- ✅ Only Motion components are client-rendered
-- ✅ Cleaner imports (no need to repeat `"use client"`)
+- ✅ The page stays a Server Component
+- ✅ Only the Motion elements are client-rendered
 
 **Cons**:
-- ❌ Slight indirection (one extra file)
+- ❌ Elements only: no `AnimatePresence` or hooks (use `motion/react` in a Client Component)
+- ❌ Props must be serializable (no functions such as `onClick`)
+
+**Do not** write `import { motion } from "motion/react-client"` (there is no `motion` export), and do not re-export the `motion` object from your own `"use client"` file and then use `motion.div` in a Server Component (the build fails).
 
 ---
 
@@ -133,7 +110,7 @@ Fetch data in Server Component, animate in Client Component:
 ```tsx
 "use client"
 
-import { motion } from "motion/react-client"
+import { motion } from "motion/react"
 
 interface Product {
   id: number
@@ -161,7 +138,7 @@ export function AnimatedCard({ product, index }: { product: Product; index: numb
 ```tsx
 import { AnimatedCard } from "@/components/AnimatedCard"
 
-async function getProducts() {
+async function getProducts(): Promise<{ id: number; name: string; price: number }[]> {
   const res = await fetch('https://api.example.com/products', {
     cache: 'force-cache' // Server-side caching
   })
@@ -199,7 +176,7 @@ Wrap app in MotionConfig for global settings (reduced motion, transitions):
 ```tsx
 "use client"
 
-import { MotionConfig } from "motion/react-client"
+import { MotionConfig } from "motion/react"
 import { ReactNode } from "react"
 
 export function MotionProvider({ children }: { children: ReactNode }) {
@@ -214,6 +191,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 **File**: `src/app/layout.tsx` (Root Layout)
 ```tsx
 import { MotionProvider } from "@/components/MotionProvider"
+import { ReactNode } from "react"
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -348,7 +326,8 @@ pnpm add motion@latest react@latest next@latest
 // src/app/template.tsx
 "use client"
 
-import { motion } from "motion/react-client"
+import { motion } from "motion/react"
+import { ReactNode } from "react"
 
 export default function Template({ children }: { children: ReactNode }) {
   return (
@@ -405,13 +384,13 @@ Use Next.js middleware to detect route changes and trigger animations manually. 
 
 **Problem**: Full Motion component adds ~34 KB to client bundle.
 
-**Solution**: Use optimized import and LazyMotion:
+**Solution**: Use LazyMotion:
 
 **File**: `src/components/motion-client.tsx`
 ```tsx
 "use client"
 
-import { LazyMotion, domAnimation } from "motion/react-client"
+import { LazyMotion, domAnimation } from "motion/react"
 import { ReactNode } from "react"
 
 export function MotionProvider({ children }: { children: ReactNode }) {
@@ -421,10 +400,11 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     </LazyMotion>
   )
 }
-
-// Export 'm' component instead of 'motion'
-export { m as motion } from "motion/react-client"
 ```
+
+**Then**, inside `MotionProvider`, use `m` elements instead of `motion`:
+- Client Components: `import { m } from "motion/react"`
+- Server Components: `import * as m from "motion/react-m"`
 
 **Reduces bundle from 34 KB → 4.6 KB**
 
@@ -443,7 +423,7 @@ See `performance-optimization.md` for full guide.
 "use client"
 
 import { useState, useEffect } from "react"
-import { motion, AnimatePresence } from "motion/react-client"
+import { motion, AnimatePresence } from "motion/react"
 
 export function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
@@ -478,27 +458,22 @@ export function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
 
 ## Performance Optimization for Next.js
 
-### 1. Use `motion/react-client` Import
+### 1. Pick the Right Import
 
-**Regular import** (full bundle):
-```tsx
-import { motion } from "motion/react"
-```
-
-**Optimized import** (smaller bundle):
-```tsx
-import { motion } from "motion/react-client"
-```
-
-**Difference**: `react-client` variant excludes server-side code, reducing client JavaScript.
+| Where | Import |
+|-------|--------|
+| Client Component | `import { motion } from "motion/react"` |
+| Server Component | `import * as motion from "motion/react-client"` |
 
 ---
 
 ### 2. Code Splitting with Dynamic Imports
 
-For animations not needed on initial load:
+For animations not needed on initial load. In the App Router, `ssr: false` is only allowed inside a Client Component:
 
 ```tsx
+"use client"
+
 import dynamic from 'next/dynamic'
 
 const AnimatedHero = dynamic(
@@ -523,7 +498,8 @@ export default function HomePage() {
 ```tsx
 "use client"
 
-import { LazyMotion, domAnimation, m } from "motion/react-client"
+import { LazyMotion, domAnimation } from "motion/react"
+import { ReactNode } from "react"
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
@@ -538,7 +514,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 ```tsx
 "use client"
 
-import { m } from "motion/react-client"
+import { m } from "motion/react"
 
 export function Component() {
   return <m.div animate={{ opacity: 1 }}>Content</m.div>
@@ -556,7 +532,7 @@ Combine Motion with Next.js Image optimization:
 ```tsx
 "use client"
 
-import { motion } from "motion/react-client"
+import { motion } from "motion/react"
 import Image from "next/image"
 
 export function AnimatedImage() {
@@ -651,7 +627,7 @@ pnpm start
 Before deploying Next.js + Motion:
 
 - [ ] All Motion files have `"use client"` directive (App Router)
-- [ ] Using `motion/react-client` import (not `motion/react`)
+- [ ] `motion/react` in Client Components, `motion/react-client` (namespace import) in Server Components
 - [ ] LazyMotion enabled (if bundle size matters)
 - [ ] MotionConfig with reducedMotion set up
 - [ ] No Motion usage in Server Components
@@ -670,7 +646,7 @@ Before deploying Next.js + Motion:
 | Task | Solution |
 |------|----------|
 | **Use Motion** | Add `"use client"` to file |
-| **Optimize import** | `import from "motion/react-client"` |
+| **Use in a Server Component** | `import * as motion from "motion/react-client"` |
 | **Reduce bundle** | Use LazyMotion |
 | **Global config** | Wrap in MotionProvider |
 | **Server data + animation** | Fetch in Server Component, animate in Client Component |
@@ -695,4 +671,4 @@ Before deploying Next.js + Motion:
 
 ---
 
-**Key Takeaway**: For App Router, always use `"use client"` and `motion/react-client` import. For Pages Router, it just works. Use LazyMotion to keep bundle size small.
+**Key Takeaway**: For App Router, use `motion/react` in `"use client"` files and `import * as motion from "motion/react-client"` in Server Components. For Pages Router, it just works. Use LazyMotion to keep bundle size small.

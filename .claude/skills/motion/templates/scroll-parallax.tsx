@@ -500,7 +500,7 @@ export function ScrollAnimationExamples() {
  *
  * "use client"
  *
- * import { motion, useScroll, ... } from "motion/react-client"
+ * import { motion, useScroll, ... } from "motion/react"
  *
  * See ../references/nextjs-integration.md for comprehensive guide
  */

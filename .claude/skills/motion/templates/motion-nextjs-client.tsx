@@ -1,3 +1,5 @@
+"use client"
+
 // Motion + Next.js App Router - Client Component Pattern
 // Production-tested with Motion v12.43.0, Next.js 15, React 19
 
@@ -7,37 +9,19 @@
  * 1. Install Motion:
  *    pnpm add motion
  *
- * 2. Create this file structure:
- *    src/components/motion-client.tsx  ← This file (wrapper)
- *    src/components/AnimatedModal.tsx  ← Example usage
- *    src/app/page.tsx                  ← Server Component can import
+ * 2. Copy this whole file to src/components/motion-client.tsx
  *
- * 3. CRITICAL: Motion only works in Client Components, NOT Server Components
+ * 3. Import the components below from Server or Client Components.
+ *    Use `motion`, `AnimatePresence` and hooks only in Client Components.
  *
- * NO NEXT.JS CONFIGURATION NEEDED - just use "use client" directive
+ * For a bare element in a Server Component, skip this file and use:
+ *    import * as motion from "motion/react-client"
+ *
+ * NO NEXT.JS CONFIGURATION NEEDED
  */
 
-// ============================================================================
-// PATTERN 1: Client Component Wrapper (Recommended for Next.js App Router)
-// ============================================================================
-
-/**
- * File: src/components/motion-client.tsx
- *
- * Create a wrapper that re-exports Motion as a Client Component.
- * This allows you to import { motion } in any file without repeating "use client".
- */
-
-"use client"
-
-// Optimized import for Next.js (reduces client JS bundle)
-import * as motion from "motion/react-client"
-
-// Re-export everything from motion
-export { motion }
-
-// Also export commonly used components
-export {
+import {
+  motion,
   AnimatePresence,
   MotionConfig,
   LazyMotion,
@@ -49,40 +33,37 @@ export {
   useAnimate,
   useInView,
   useDragControls,
-} from "motion/react-client"
+  type HTMLMotionProps,
+  type Variants,
+} from "motion/react"
+import { useState, ReactNode } from "react"
 
-/**
- * USAGE IN SERVER COMPONENTS
- *
- * // src/app/page.tsx (Server Component)
- * import { motion } from "@/components/motion-client"
- *
- * export default function Page() {
- *   return (
- *     <motion.div
- *       initial={{ opacity: 0 }}
- *       animate={{ opacity: 1 }}
- *     >
- *       This works! The wrapper is a Client Component.
- *     </motion.div>
- *   )
- * }
- */
+// ============================================================================
+// PATTERN 1: Re-exports for Client Components
+// ============================================================================
+
+export {
+  motion,
+  AnimatePresence,
+  MotionConfig,
+  LazyMotion,
+  LayoutGroup,
+  useMotionValue,
+  useTransform,
+  useScroll,
+  useSpring,
+  useAnimate,
+  useInView,
+  useDragControls,
+}
 
 // ============================================================================
 // PATTERN 2: Direct Client Component
 // ============================================================================
 
 /**
- * File: src/components/AnimatedModal.tsx
- *
  * For complex components, create dedicated Client Components.
  */
-
-"use client"
-
-import { motion, AnimatePresence } from "motion/react-client"
-import { useState, ReactNode } from "react"
 
 interface AnimatedModalProps {
   trigger: ReactNode
@@ -145,7 +126,7 @@ export function AnimatedModal({ trigger, title, children }: AnimatedModalProps) 
  * USAGE IN SERVER COMPONENT
  *
  * // src/app/page.tsx (Server Component)
- * import { AnimatedModal } from "@/components/AnimatedModal"
+ * import { AnimatedModal } from "@/components/motion-client"
  *
  * export default function Page() {
  *   return (
@@ -164,15 +145,8 @@ export function AnimatedModal({ trigger, title, children }: AnimatedModalProps) 
 // ============================================================================
 
 /**
- * File: src/components/MotionProvider.tsx
- *
  * Wrap your app to respect user's prefers-reduced-motion setting.
  */
-
-"use client"
-
-import { MotionConfig } from "motion/react-client"
-import { ReactNode } from "react"
 
 interface MotionProviderProps {
   children: ReactNode
@@ -190,7 +164,7 @@ export function MotionProvider({ children }: MotionProviderProps) {
  * USAGE IN ROOT LAYOUT
  *
  * // src/app/layout.tsx (Server Component)
- * import { MotionProvider } from "@/components/MotionProvider"
+ * import { MotionProvider } from "@/components/motion-client"
  *
  * export default function RootLayout({ children }) {
  *   return (
@@ -216,15 +190,8 @@ export function MotionProvider({ children }: MotionProviderProps) {
 // ============================================================================
 
 /**
- * File: src/components/PageTransition.tsx
- *
  * Animate route changes in App Router.
  */
-
-"use client"
-
-import { motion } from "motion/react-client"
-import { ReactNode } from "react"
 
 interface PageTransitionProps {
   children: ReactNode
@@ -247,7 +214,7 @@ export function PageTransition({ children }: PageTransitionProps) {
  * USAGE IN PAGE
  *
  * // src/app/about/page.tsx (Server Component)
- * import { PageTransition } from "@/components/PageTransition"
+ * import { PageTransition } from "@/components/motion-client"
  *
  * export default function AboutPage() {
  *   return (
@@ -268,14 +235,8 @@ export function PageTransition({ children }: PageTransitionProps) {
 // ============================================================================
 
 /**
- * File: src/components/AnimatedProductCard.tsx
- *
  * Fetch data in Server Component, animate in Client Component.
  */
-
-"use client"
-
-import { motion } from "motion/react-client"
 
 interface Product {
   id: number
@@ -313,9 +274,9 @@ export function AnimatedProductCard({ product, index }: AnimatedProductCardProps
  * USAGE WITH SERVER DATA
  *
  * // src/app/products/page.tsx (Server Component)
- * import { AnimatedProductCard } from "@/components/AnimatedProductCard"
+ * import { AnimatedProductCard } from "@/components/motion-client"
  *
- * async function getProducts() {
+ * async function getProducts(): Promise<{ id: number; name: string; price: number; image: string }[]> {
  *   const res = await fetch('https://api.example.com/products')
  *   return res.json()
  * }
@@ -378,7 +339,7 @@ export function AnimatedProductCard({ product, index }: AnimatedProductCardProps
  *
  * "use client"
  *
- * import { LazyMotion, domAnimation, m } from "motion/react-client"
+ * import { LazyMotion, domAnimation, m } from "motion/react"
  *
  * export function App() {
  *   return (
@@ -417,9 +378,8 @@ export function AnimatedProductCard({ product, index }: AnimatedProductCardProps
 // ============================================================================
 
 /**
- * 1. Use "motion/react-client" import (not "motion/react")
- *    - Reduces client JS bundle
- *    - Optimized for Next.js App Router
+ * 1. Use "motion/react" in Client Components and
+ *    import * as motion from "motion/react-client" in Server Components
  *
  * 2. Add willChange for transforms:
  *    <motion.div style={{ willChange: "transform" }} animate={{ x: 100 }} />
@@ -443,18 +403,10 @@ export function AnimatedProductCard({ product, index }: AnimatedProductCardProps
  * No @types package needed.
  *
  * Common types:
+ *   import type {
+ *     HTMLMotionProps, SVGMotionProps, Variants, Transition, MotionValue, DragControls,
+ *   } from "motion/react"
  */
-
-import type {
-  HTMLMotionProps,
-  SVGMotionProps,
-  Variants,
-  Target,
-  Transition,
-  MotionValue,
-  AnimationControls,
-  DragControls,
-} from "motion/react-client"
 
 // Example: Typed motion component props
 interface AnimatedBoxProps extends HTMLMotionProps<"div"> {
@@ -479,11 +431,11 @@ const typedVariants: Variants = {
  * QUICK REFERENCE
  *
  * App Router Requirements:
- * ✅ Add "use client" to files using Motion
- * ✅ Use "motion/react-client" import for optimized bundle
- * ✅ Server Components can import Client Components
+ * ✅ Add "use client" to files that import from "motion/react"
+ * ✅ Use "motion/react-client" (namespace import) for elements in Server Components
+ * ✅ Server Components can import the components defined in this file
  * ✅ Wrap app in MotionProvider for reduced motion support
- * ❌ Don't use Motion in Server Components
+ * ❌ Don't write <motion.div> from this file in Server Components
  * ❌ Don't rely on AnimatePresence for route transitions (unreliable)
  *
  * See ../references/nextjs-integration.md for comprehensive guide
