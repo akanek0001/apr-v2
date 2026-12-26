@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ミニスタジオ</title>
-<meta name="claude:search" content="ブラウザだけで動く動画・画像の編集アプリです。テンプレートを選び、文字や図形、写真、動画、音声をタイムラインに並べて、動画やPNG画像として書き出せます。背景透過や書式コピー、バージョン履歴などの編集機能と、広告やカルーセル、招待状もすぐ作れます。ファイルを直接開いた場合は、自分のAPIキーで画像・動画・音源を作る生成ラボも使えます。ホーム画面と編集画面があるシンプルな動画エディタです。">
+<meta name="claude:search" content="ブラウザだけで動く動画・画像の編集アプリです。テンプレートを選び、文字や図形、写真、動画、音声をタイムラインに並べて、動画やPNG画像として書き出せます。背景透過や書式コピー、バージョン履歴などの編集機能と、広告やカルーセル、招待状もすぐ作れます。台本から、案内役が話す縦型の解説動画（キャラリール）も組み立てられます。ファイルを直接開いた場合は、自分のAPIキーで画像・動画・音源を作る生成ラボも使えます。ホーム画面と編集画面があるシンプルな動画エディタです。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--ink:#17202e;--sub:#667085;--line:#e4e7ee;--bg:#f4f5f8;--card:#fff;--ac:#0f766e;--ac2:#4338ca;--soft:#e6f4f2}
@@ -159,7 +159,7 @@ h2{font-size:20px;margin:22px 0 12px}
 #panel textarea.full,#panel select.full,#panel input.full{width:100%;margin-bottom:8px}
 #panel .chips button.on{background:var(--ac2);border-color:var(--ac2);color:#fff}
 #panel .check{display:block;font-size:13px;margin-bottom:8px}
-#panel details{margin-bottom:14px}#panel summary{cursor:pointer;font-size:13px;margin-bottom:8px}
+#panel details .add{margin-top:4px}#panel input[type=text].full{width:100%}#panel details{margin-bottom:14px}#panel summary{cursor:pointer;font-size:13px;margin-bottom:8px}
 .job{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
 .job b,.job small{display:block;overflow-wrap:anywhere}
 .job img,.job video,.job audio{display:block;width:100%;max-height:220px;object-fit:contain;margin:6px 0}
@@ -328,7 +328,8 @@ const ICONS = {
   spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.5 18.5h5"/>',
   ad:'<path d="M3 10v4h3l9 5V5l-9 5zM18 9a4 4 0 010 6"/>',
   apps:'<path d="M4 4h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM17 4v6M14 7h6"/>',
-  tool:'<path d="M4 20l4-1L19 8l-3-3L5 16zM13 20h7"/>'
+  tool:'<path d="M4 20l4-1L19 8l-3-3L5 16zM13 20h7"/>',
+  reel:'<path d="M6 3h12v18H6zM10 9l5 3-5 3z"/>'
 };
 function railButton(icon, label, onclick){
   const b = h("button", {type:"button", onclick});
@@ -543,6 +544,7 @@ function filterOf(adj, W){
 }
 function drawClipBase(g, c, W, H){
   const m = c.mediaId && media.get(c.mediaId);
+  if (c.type === "color" && c.bg) return reelBackground(g, W, H, c.bg, sceneTime);
   if (c.type === "color" || !m) {
     const gr = g.createLinearGradient(0, 0, W, H);
     gr.addColorStop(0, c.color); gr.addColorStop(1, c.color2 || c.color);
@@ -598,6 +600,14 @@ function drawItem(g, it, t, W, H, animate){
       g.save(); g.beginPath(); g.roundRect(-w / 2, -hh / 2, w, hh, radius); g.clip(); g.filter = filterOf(it.adj, W); g.drawImage(src, sx, sy, cw, ch, -w / 2, -hh / 2, w, hh); g.restore();
       if (it.borderW > 0) { g.lineWidth = it.borderW * Math.min(W, H); g.strokeStyle = it.borderColor || "#ffffff"; g.beginPath(); g.roundRect(-w / 2, -hh / 2, w, hh, radius); g.stroke(); }
     }
+  } else if (it.type === "chara") {
+    drawChara(g, it, t, w, hh, animate);
+  } else if (it.type === "card") {
+    g.translate(-w / 2, -hh / 2);
+    if (it.paper) { const b = w * .022; rr(g, -b, -b, w + b * 2, hh + b * 2, "#fdf8ee", b * 2.5, "#f2c46d", b * .55); }
+    const k = Math.min(w / 900, hh / 520);
+    g.translate((w - 900 * k) / 2, (hh - 520 * k) / 2); g.scale(k, k);
+    drawDiagram(g, it, animate ? t - it.start : 99);
   } else if (it.type === "draw") {
     for (const st of it.strokes) strokePath(g, st.pts, w, hh, -w / 2, -hh / 2, st.w * W, st.c);
   } else if (it.type === "shape") {
@@ -635,13 +645,14 @@ function strokePath(g, pts, w, hh, ox, oy, width, color){
   g.stroke();
 }
 const TD = .5;
-let tmp, pageNo = 1, pageCount = 1;
+let tmp, pageNo = 1, pageCount = 1, sceneTime = 0;
 function paint(g, p, t, W, H, animate = true){
   const starts = clipStarts(p);
   let i = starts.findLastIndex(s => t >= s - 1e-6);
   i = clamp(i, 0, p.clips.length - 1);
   const c = p.clips[i], prev = p.clips[i - 1], into = t - starts[i];
   pageNo = i + 1; pageCount = p.clips.length;
+  sceneTime = t; paintingProject = p;
   if (animate && prev && prev.transition !== "none" && into < TD) {
     const k = into / TD;
     drawClipBase(g, prev, W, H);
@@ -654,8 +665,12 @@ function paint(g, p, t, W, H, animate = true){
     else if (prev.transition === "wipe") { g.beginPath(); g.rect(0, 0, W * k, H); g.clip(); g.drawImage(tmp, 0, 0); }
     else { const s = 1.4 - .4 * k; g.globalAlpha = k; g.drawImage(tmp, W * (1 - s) / 2, H * (1 - s) / 2, W * s, H * s); }
     g.restore();
+  } else if (animate && c.bg) {
+    const z = 1 + .028 * Math.sin(Math.PI * clamp(into / c.dur, 0, 1));
+    g.save(); g.translate(W / 2, H * .52); g.scale(z, z); g.translate(-W / 2, -H * .52); drawClipBase(g, c, W, H); g.restore();
   } else drawClipBase(g, c, W, H);
   for (const it of p.items) if (t >= it.start && t < it.start + it.dur) drawItem(g, it, t, W, H, animate);
+  if (animate && c.bg && i && into < .7) reelBurst(g, W, H, into);
 }
 
 /* ---------- editor state ---------- */
@@ -909,7 +924,7 @@ function drawTimeline(){
   const tracks = $("tracks"); tracks.replaceChildren();
   for (const row of rows.slice().reverse())
     tracks.append(h("div", {class:"track"}, row.map(it => block("items", it, it.start, it.type === "text" ? "" : "shape",
-      it.type === "text" ? it.text.replace(/\n/g, " ") : it.type === "image" ? "画像" : it.type === "draw" ? "手書き" : "図形"))));
+      it.type === "text" ? it.text.replace(/\n/g, " ") : it.type === "image" ? "画像" : it.type === "chara" ? "キャラクター" : it.type === "card" ? "図解" : it.type === "draw" ? "手書き" : "図形"))));
   const starts = clipStarts(P), v = h("div", {class:"track video"});
   P.clips.forEach((c, i) => {
     const m = media.get(c.mediaId);
@@ -1124,8 +1139,9 @@ function drawProps(){
   const add = (...els) => box.append(...els);
   if (sel.list === "clips") {
     add(field(o, "dur", "長さ(秒)", "number", {min:.3, max:600, step:.1}));
-    if (o.type === "color") add(field(o, "color", "色1", "color"), field(o, "color2", "色2", "color"));
-    else add(field(o, "fit", "配置", "select", {options:{cover:"画面いっぱい", contain:"全体を表示"}}));
+    if (o.bg) add(field(o, "bg", "背景", "select", {options:REEL_BGS}));
+    else if (o.type === "color") add(field(o, "color", "色1", "color"), field(o, "color2", "色2", "color"));
+    else if (o.type !== "color") add(field(o, "fit", "配置", "select", {options:{cover:"画面いっぱい", contain:"全体を表示"}}));
     if (o.type === "video") add(field(o, "volume", "音量", "range", {min:0, max:100, scale:100}));
     add(h("button", {onclick:() => replaceClip(o)}, "写真・動画に差し替え"));
     if (o.type !== "color") add(h("button", {onclick:() => adjustDialog(o)}, "画像の調整"), h("button", {onclick:copyStyle}, "書式コピー"), h("button", {disabled:!styleClip?.adj, onclick:() => pasteStyle()}, "書式を貼り付け"));
@@ -1133,6 +1149,7 @@ function drawProps(){
   } else if (sel.list === "audios") {
     add(field(o, "volume", "音量", "range", {min:0, max:100, scale:100}), field(o, "start", "開始(秒)", "number", {min:0, max:600, step:.1}),
       field(o, "dur", "長さ(秒)", "number", {min:.3, max:600, step:.1}), field(o, "fade", "フェードアウト(秒)", "number", {min:0, max:10, step:.5}));
+    if (P.items.some(i => i.type === "chara")) add(h("label", {}, h("input", {type:"checkbox", checked:typeof o.lip === "string", onchange(e){ if (e.target.checked) o.lip = ""; else delete o.lip; commit(); }}), "口パクに使う"));
   } else {
     if (o.type === "image") add(h("button", {onclick:() => adjustDialog(o)}, "画像の調整"), h("button", {onclick:() => backgroundDialog(o)}, "背景透過"),
       h("button", {disabled:!o.orig, onclick(){ o.mediaId = o.orig; delete o.orig; commit(); }}, "元の画像に戻す"));
@@ -1143,6 +1160,8 @@ function drawProps(){
       field(o, "stroke", "縁の色", "color"), field(o, "bgOn", "背景", "checkbox"), field(o, "bg", "背景色", "color"),
       field(o, "align", "揃え", "select", {options:{left:"左", center:"中央", right:"右"}}));
     if (o.type === "shape") add(field(o, "color", "色", "color"));
+    if (o.type === "card") add(field(o, "diagram", "図解", "select", {options:DIAGRAM_TYPES}), field(o, "labels", "ラベル(1行ずつ)", "textarea"), field(o, "paper", "台紙", "checkbox"));
+    if (o.type === "chara") add(field(o, "pose", "ポーズ", "select", {options:{auto:"自動", neutral:"話す", wave:"手を振る", spread:"両手を広げる"}}), field(o, "color", "体の色", "color"), field(o, "color2", "ふちの色", "color"));
     if (o.type === "shape" || o.type === "text") {
       const used = [...new Set([...kit().colors, ...P.items.flatMap(i => [i.color, i.bgOn && i.bg])].filter(Boolean))].slice(0, 8);
       add(...used.map(c => { const b = h("button", {class:"swatch", title:c, onclick(){ o.color = c; commit(); }}); b.style.background = c; return b; }));
@@ -1305,14 +1324,14 @@ function ratesOf(model){
     "gemini-3.8-flash":later ? {in:1.5, out:7.5} : {in:.75, out:3.75}
   }[model] || null;
 }
-const USAGE_KINDS = {image:"AI画像", video:"AI動画", voice:"AIナレーション", music:"AI音楽", design:"下書き作成", code:"コード作成", site:"サイトの読み取り"};
+const USAGE_KINDS = {image:"AI画像", video:"AI動画", voice:"AIナレーション", music:"AI音楽", design:"下書き作成", code:"コード作成", site:"サイトの読み取り", reel:"台本の下書き"};
 const usageLog = () => { try { const v = JSON.parse(localStorage.getItem("ms-usage")); return Array.isArray(v) ? v.filter(e => e && typeof e === "object") : []; } catch { return []; } };
 const usageLimit = () => { try { return +localStorage.getItem("ms-usage-limit") || 0; } catch { return 0; } };
 const thisMonth = () => { const n = new Date(); return usageLog().filter(e => { const d = new Date(e.at); return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth(); }); };
 const spent = list => list.reduce((a, e) => a + (+e.usd || 0), 0);
 const money = v => "$" + v.toFixed(v < .01 ? 4 : 3);
 const tokens = v => Math.round(v).toLocaleString("ja-JP");
-const modelFor = kind => kind === "design" || kind === "code" || kind === "site" ? (aiForm.model.text || "gemini-3.8-flash").trim() : (aiForm.model[kind] || AI_TYPES[kind].model).trim();
+const modelFor = kind => ["design","code","site","reel"].includes(kind) ? (aiForm.model.text || "gemini-3.8-flash").trim() : (aiForm.model[kind] || AI_TYPES[kind].model).trim();
 const imageSize = () => ({high:"2K", max:"4K"})[aiForm.quality] || "1K";
 const videoRes = () => ({low:"360p", high:"1080p"})[aiForm.quality] || "720p";
 /* cost of one finished request from the numbers the API reported */
@@ -1828,6 +1847,9 @@ async function openPanel(name){
   } else if (panelName === "brand") {
     title("ブランド");
     await brandPanel(box);
+  } else if (panelName === "reel") {
+    title("キャラリール");
+    reelPanel(box);
   } else if (panelName === "apps") {
     title("アプリ");
     appsPanel(box);
@@ -1900,7 +1922,7 @@ async function openProject(id, fresh){
   pause();
   const p = fresh || await store("projects", "get", id);
   if (!p) return showHome();
-  const ids = new Set([...p.clips, ...p.items, ...p.audios].flatMap(x => [x.mediaId, x.orig]).filter(Boolean));
+  const ids = new Set(mediaIds(p));
   for (const m of ids) { try { await loadMedia(m); } catch { toast("読み込めない素材があります"); } }
   tool = null; $("stageBox").classList.remove("drawing"); P = p; T = Math.min(.6, total(P) - .001); sel = null; undoStack = []; redoStack = []; lastSnap = snap(); viewOnly = false; closeMenu(); keepVersion(true);
   $("modeBtn").textContent = "編集モード";
@@ -1909,6 +1931,7 @@ async function openProject(id, fresh){
   refresh(); save();
 }
 const create = p => openProject(p.id, p);
+const mediaIds = p => [...p.clips, ...p.items, ...p.audios].flatMap(x => [x.mediaId, x.orig, ...Object.values(x.sprites || {}).map(s => s.id)]).filter(Boolean);
 let homeFilter = "all";
 let homeTab = "home";
 function ago(t){ const m = (Date.now() - t) / 60000; return m < 1 ? "たった今" : m < 60 ? Math.floor(m) + "分前" : m < 1440 ? Math.floor(m / 60) + "時間前" : Math.floor(m / 1440) + "日前"; }
@@ -2262,6 +2285,7 @@ function inviteDialog(){
 }
 const APP_CATS = ["おすすめ","AI生成","デザイン","オーディオとナレーション","テキストスタイリング","ファイルとデータ"];
 const APP_LIST = [
+  ["キャラリール", "案内役が話す解説ショート動画を台本から作る", "🌱", "#ccfbf1", ["おすすめ","デザイン","オーディオとナレーション"], () => newReel()],
   ["AI画像生成", "言葉や参考画像から画像を作る", "🖼️", "#ddd6fe", ["おすすめ","AI生成"], () => toStudio("image")],
   ["AI動画生成", "言葉や参考画像から動画を作る", "🎬", "#fbcfe8", ["おすすめ","AI生成"], () => toStudio("video")],
   ["AI音楽生成", "説明した雰囲気の音楽を作る", "🎵", "#bfdbfe", ["AI生成","オーディオとナレーション"], () => toStudio("music")],
@@ -2405,7 +2429,7 @@ async function restoreVersion(v){
   if (viewOnly) return toast("閲覧モードでは戻せません");
   keepVersion(true);
   const data = JSON.parse(v.data);
-  for (const x of [...data.clips, ...data.items, ...data.audios]) for (const id of [x.mediaId, x.orig]) if (id) await loadMedia(id).catch(() => {});
+  for (const id of mediaIds(data)) await loadMedia(id).catch(() => {});
   pause(); sel = null; Object.assign(P, data); T = Math.min(.6, total(P) - .001); commit(); toast("この版に戻しました");
 }
 function versionDialog(){
@@ -2517,6 +2541,881 @@ function fileMenu(){
 }
 addEventListener("pointerdown", e => { if ($("menu") && !e.target.closest("#menu, #fileBtn")) closeMenu(); }, true);
 
+/* ---------- character reel ----------
+   A narrated vertical explainer (intro, numbered points, summary) laid out as ordinary clips, items and audios,
+   so every piece can be edited on the timeline. The guide character and the artwork are drawn here. */
+const REEL_W = 1080, REEL_H = 1920;
+const REEL_BGS = {room:"室内（季節なし）", christmas:"クリスマス"};
+const DIAGRAM_TYPES = {list:"一覧", connect:"つながる", clock:"時間で動く", pages:"手順", notes:"蓄積", screen:"画面操作", split:"分ける", check:"チェック表", notify:"お知らせ", phone:"スマホで頼む", grid:"まとめ一覧", save:"保存マーク"};
+const reelState = {ref:null, attach:false, theme:""};
+
+/* ---- shapes ---- */
+const rr = (g, x, y, w, hh, fill, r = 0, stroke, lw = 6) => { g.beginPath(); g.roundRect(x, y, w, hh, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } };
+const ell = (g, x, y, rx, ry, fill, rot = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); };
+const seg = (g, pts, color, w, dash = []) => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](x, y)); g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
+const poly = (g, pts, fill) => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](x, y)); g.closePath(); g.fillStyle = fill; g.fill(); };
+const twinkle = (g, x, y, r, fill) => { g.beginPath(); g.moveTo(x, y - r); for (const [cx, cy, ex, ey] of [[.16,-.16,1,0],[.16,.16,0,1],[-.16,.16,-1,0],[-.16,-.16,0,-1]]) g.quadraticCurveTo(x + cx * r, y + cy * r, x + ex * r, y + ey * r); g.fillStyle = fill; g.fill(); };
+const word = (g, str, x, y, size, color, max) => {
+  g.font = "800 " + size + "px " + FONTS.round; g.textAlign = "center"; g.textBaseline = "middle";
+  const w = g.measureText(str).width;
+  if (max && w > max) g.font = "800 " + size * max / w + "px " + FONTS.round;
+  g.fillStyle = color; g.fillText(str, x, y);
+};
+const smooth = v => { const x = clamp(v, 0, 1); return x * x * (3 - 2 * x); };
+function popIn(g, u, at, cx, cy, fn){
+  const k = clamp((u - at) / .4, 0, 1); if (!k) return;
+  const s = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
+  g.save(); g.globalAlpha *= Math.min(1, k * 2.5); g.translate(cx, cy); g.scale(s, s); g.translate(-cx, -cy); fn(); g.restore();
+}
+const tick = (g, x, y, r, color = "#3f7d63") => { ell(g, x, y, r, r, color); seg(g, [[x - r * .45, y], [x - r * .12, y + r * .34], [x + r * .46, y - r * .32]], "#fff", r * .22); };
+
+/* ---- backgrounds, drawn in 1080×1920 ---- */
+function reelBackground(g, W, H, name, t){
+  g.save(); g.scale(W / REEL_W, H / REEL_H);
+  const xmas = name === "christmas";
+  const grad = (y0, y1, a, b) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
+  rr(g, 0, 0, 1080, 1920, grad(0, 1330, xmas ? "#8f2e33" : "#c3a688", xmas ? "#b85a47" : "#d9bd9c"));
+  rr(g, 130, 150, 820, 420, "#f6ead6", 60); rr(g, 152, 172, 776, 376, grad(172, 548, xmas ? "#233a66" : "#5f8fc2", xmas ? "#6b86b4" : "#bcd8ee"), 42);
+  g.save(); g.beginPath(); g.roundRect(152, 172, 776, 376, 42); g.clip();
+  if (xmas) {
+    ell(g, 540, 590, 520, 110, "#eef3fb");
+    for (let i = 0; i < 60; i++) ell(g, 152 + (i * 137.5) % 776 + Math.sin(t + i) * 12, 172 + (i * 61 + t * (26 + i % 5 * 9)) % 376, 2 + i % 4, 2 + i % 4, "#fff");
+  } else for (const [x, y, s] of [[0,270,1],[330,350,.7],[640,230,.85]]) {
+    const cx = 60 + (x + t * 14) % 960;
+    ell(g, cx, y, 80 * s, 34 * s, "#ffffffe0"); ell(g, cx - 35 * s, y - 20 * s, 40 * s, 32 * s, "#ffffffe0"); ell(g, cx + 25 * s, y - 28 * s, 50 * s, 40 * s, "#ffffffe0");
+  }
+  g.restore();
+  rr(g, 533, 172, 14, 376, "#f6ead6"); rr(g, 112, 552, 856, 30, "#f6ead6", 10);
+  rr(g, 0, 1330, 1080, 590, grad(1330, 1920, "#b98760", "#875a3b"));
+  for (let y = 1384; y < 1920; y += 72) seg(g, [[0, y], [1080, y]], "#5f381f55", 3);
+  ell(g, 540, 1510, 540, 130, xmas ? "#2f6b4699" : "#efe3cccc");
+  if (xmas) {
+    for (const [y, w, hh] of [[1400,190,250],[1240,160,230],[1090,125,210]]) poly(g, [[190, y - hh], [190 + w, y], [190 - w, y]], "#2f6b46");
+    twinkle(g, 190, 872, 46, "#ffd966");
+    [[130,1340],[240,1300],[170,1190],[250,1140],[190,1030],[140,1250],[280,1370]].forEach(([x, y], i) => ell(g, x, y, 15, 15, ["#d8383c","#fdf3df","#f1c75a"][i % 3], 0));
+    [[120,1300],[215,1210],[160,1100]].forEach(([x, y], i) => twinkle(g, x, y, 14 + 8 * Math.sin(t * 3 + i * 2), "#fff3bf"));
+    for (let i = 0; i <= 24; i++) ell(g, i * 45, 76 + Math.sin(i % 6 / 6 * Math.PI) * 58, 34, 20, i % 2 ? "#2f6b46" : "#3c7c52", i);
+  } else {
+    for (const [a, s, c] of [[-.95,1.9,"#587a52"],[-.45,2.7,"#6f9465"],[.05,3.2,"#83a675"],[.55,2.6,"#587a52"],[1,1.8,"#6f9465"]])
+      ell(g, 170 + Math.sin(a) * 50 * s, 1350 - Math.cos(a) * 50 * s, 26 * s, 54 * s, c, a);
+    poly(g, [[82, 1340], [258, 1340], [234, 1480], [106, 1480]], "#c9775a"); rr(g, 68, 1326, 204, 34, "#d9876a", 12);
+    rr(g, 650, 1180, 380, 24, "#8a5a38", 8);
+    [[680,110,"#c9664f"],[720,132,"#4f7a68"],[760,96,"#f2c46d"],[800,118,"#f6ead6"]].forEach(([x, hh, c]) => rr(g, x, 1180 - hh, 34, hh, c, 5));
+  }
+  g.restore();
+}
+/* a short burst of sparkles when a page changes */
+function reelBurst(g, W, H, into){
+  g.save(); g.scale(W / REEL_W, H / REEL_H);
+  for (let i = 0; i < 30; i++) {
+    const k = (into - (i % 5) * .05) / .45;
+    if (k > 0 && k < 1) twinkle(g, 60 + (i * 389) % 960, 180 + (i * 613) % 1150 + k * 50, (14 + i % 4 * 7) * Math.sin(k * Math.PI), "#ffe9a0");
+  }
+  g.restore();
+}
+
+/* ---- diagram cards, drawn in 900×520; u = seconds since the card appeared ---- */
+function drawDiagram(g, it, u){
+  const L = String(it.labels || "").split("\n").map(x => x.trim()).filter(Boolean), at = i => L[i] || "";
+  const C = {main:"#c9664f", sub:"#4f7a68", accent:"#d99a2b", ink:"#4d3426", soft:"#fbf2e0"};
+  const tones = [C.main, C.sub, C.accent];
+  const box = (x, y, w, hh, label, fill = "#fff", color = C.ink, size = 42) => { rr(g, x, y, w, hh, fill, 26, "#d9a441", 5); word(g, label, x + w / 2, y + hh / 2, size, color, w - 30); };
+  const type = it.diagram;
+  if (type === "connect") {
+    const n = L.slice(1, 4), xs = n.length === 1 ? [450] : n.length === 2 ? [230, 670] : [150, 450, 750];
+    xs.forEach((x, i) => { const k = smooth((u - 1.1 - i * .4) / .6); if (k) seg(g, [[x, 200], [x + (450 - x) * k, 200 + 170 * k]], "#d9a441", 10, [2, 20]); });
+    xs.forEach((x, i) => popIn(g, u, .5 + i * .4, x, 125, () => box(x - 132, 50, 264, 150, n[i] || "")));
+    popIn(g, u, .3, 450, 400, () => { ell(g, 450, 400, 96, 96, C.main); word(g, at(0), 450, 400, 50, "#fff", 160); });
+  } else if (type === "clock") {
+    const k = smooth((u - .5) / 1.3);
+    popIn(g, u, .2, 220, 240, () => {
+      ell(g, 220, 220, 165, 165, C.sub); ell(g, 220, 220, 148, 148, "#fff");
+      for (let i = 0; i < 12; i++) ell(g, 220 + Math.sin(i * Math.PI / 6) * 118, 220 - Math.cos(i * Math.PI / 6) * 118, i % 3 ? 5 : 9, i % 3 ? 5 : 9, C.ink);
+      for (const [turns, len, w, c] of [[2 / 3, 70, 15, C.ink], [2, 106, 9, C.main]]) { const a = k * turns * Math.PI * 2; seg(g, [[220, 220], [220 + Math.sin(a) * len, 220 - Math.cos(a) * len]], c, w); }
+      if (at(0)) { rr(g, 80, 415, 280, 84, C.main, 42); word(g, at(0), 220, 457, 48, "#fff", 250); }
+    });
+    L.slice(1, 3).forEach((l, i) => popIn(g, u, 2 + i * .7, 660, 150 + i * 220, () => box(470, 60 + i * 220, 380, 180, l, "#fff", C.ink, 50)));
+  } else if (type === "pages") {
+    const steps = L.slice(1, 4), n = clamp(Math.floor((u - .6) / 1.3), 0, Math.max(0, steps.length - 1));
+    popIn(g, u, .2, 450, 260, () => {
+      rr(g, 120, 40, 660, 440, "#8b3a2f", 24); rr(g, 140, 56, 305, 408, "#fffaf0", 10); rr(g, 455, 56, 305, 408, "#fffaf0", 10);
+      word(g, at(0), 292, 125, 46, C.ink, 270);
+      for (let i = 0; i < 5; i++) rr(g, 180, 180 + i * 52, i % 2 ? 190 : 225, 14, "#e3d0ac", 7);
+      ell(g, 607, 160, 56, 56, C.sub); word(g, String(n + 1), 607, 162, 62, "#fff");
+      word(g, steps[n] || "", 607, 265, 40, C.ink, 270);
+      tick(g, 607, 370, 34);
+    });
+  } else if (type === "notes") {
+    popIn(g, u, .2, 450, 260, () => { rr(g, 150, 30, 600, 460, "#fff7e8", 28, "#d9a441", 7); for (let i = 0; i < 8; i++) seg(g, [[124, 80 + i * 52], [150, 80 + i * 52]], "#8a6a4a", 12); });
+    L.slice(0, 4).forEach((l, i) => { const k = smooth((u - 1 - i * .8) / .6); if (!k) return; g.save(); g.globalAlpha *= k; g.translate((1 - k) * (i % 2 ? 420 : -420), 0); rr(g, 220, 70 + i * 100, 460, 76, tones[i % 3], 38); word(g, l, 450, 108 + i * 100, 40, "#fff", 420); g.restore(); });
+  } else if (type === "screen") {
+    popIn(g, u, .2, 450, 260, () => {
+      rr(g, 70, 20, 760, 440, "#4c4a52", 26); rr(g, 90, 40, 720, 400, "#fff", 10); rr(g, 90, 40, 720, 54, "#ece4d6", 10);
+      [C.main, C.accent, C.sub].forEach((c, i) => ell(g, 120 + i * 30, 67, 9, 9, c));
+      poly(g, [[20, 462], [880, 462], [840, 512], [60, 512]], "#b9b4ac");
+    });
+    L.slice(0, 3).forEach((l, i) => popIn(g, u, .6 + i * .6, 450, 145 + i * 92, () => { rr(g, 140, 108 + i * 92, 620, 74, C.soft, 14, "#d8c7a6", 4); word(g, l, 430, 145 + i * 92, 36, C.ink, 500); if (u > 1.2 + i * .6) tick(g, 715, 145 + i * 92, 21); }));
+    popIn(g, u, 2.8, 450, 410, () => { rr(g, 320, 386, 260, 48, C.sub, 24); poly(g, [[440, 397], [468, 410], [440, 423]], "#fff"); });
+  } else if (type === "split") {
+    const k = smooth((u - 1.2) / .9);
+    [[450 - 285 * k, 170, C.main], [450, 170 + 190 * k, C.sub], [450 + 285 * k, 170, C.accent]].forEach(([x, y, c], i) => L[i] && popIn(g, u, .3 + i * .2, x, y, () => { ell(g, x, y, 130, 108, c); poly(g, [[x - 50, y + 90], [x - 72, y + 142], [x - 6, y + 106]], c); word(g, L[i], x, y, 46, "#fff", 220); }));
+  } else if (type === "check") {
+    const cols = [[at(0), L.slice(2).filter((_, i) => !(i % 2))], [at(1), L.slice(2).filter((_, i) => i % 2)]].filter(c => c[0]);
+    cols.forEach(([title, rows], n) => {
+      const x = cols.length === 1 ? 255 : 45 + n * 420;
+      popIn(g, u, .2 + n * .5, x + 195, 260, () => {
+        rr(g, x, 24, 390, 470, "#fff", 24, n ? C.main : C.sub, 7); word(g, title, x + 195, 88, 42, C.ink, 350); rr(g, x + 35, 122, 320, 7, "#d9a441", 3);
+        rows.slice(0, 4).forEach((r, i) => { const y = 184 + i * 80; rr(g, x + 30, y - 24, 48, 48, "#fff", 10, "#8a6a4a", 5); word(g, r, x + 232, y, 34, C.ink, 265); if (u > 1.4 + i * .5 + n * .25) tick(g, x + 54, y, 27); });
+      });
+    });
+  } else if (type === "notify") {
+    const drop = smooth((u - 1.3) / .9);
+    popIn(g, u, .2, 210, 240, () => { g.save(); g.translate(210, 100 + drop * 130); g.rotate(Math.sin(u * 3) * .08); poly(g, [[-130, 60], [0, -40], [130, 60], [130, 250], [-130, 250]], "#f1c75a"); ell(g, 0, 20, 16, 16, "#fffaf0"); word(g, at(0), 0, 165, 54, C.ink, 230); g.restore(); });
+    popIn(g, u, .5, 660, 260, () => { rr(g, 510, 20, 300, 485, "#3f3b45", 48); rr(g, 525, 38, 270, 449, "#fbf2e0", 34); rr(g, 615, 48, 90, 20, "#3f3b45", 10); });
+    popIn(g, u, 2.4, 660, 190, () => { rr(g, 490, 115, 340, 150, "#fff", 26, "#d9a441", 6); ell(g, 545, 190, 30, 30, C.accent); word(g, "!", 545, 191, 44, "#fff"); word(g, at(1), 700, 190, 44, C.ink, 230); });
+  } else if (type === "phone") {
+    popIn(g, u, .2, 450, 260, () => { rr(g, 215, 6, 470, 510, "#3f3b45", 56); rr(g, 232, 24, 436, 474, "#fbf2e0", 40); rr(g, 395, 36, 110, 22, "#3f3b45", 11); });
+    popIn(g, u, 1.3, 450, 165, () => { rr(g, 262, 112, 376, 108, C.sub, 34); word(g, at(0), 450, 167, 38, "#fff", 340); });
+    popIn(g, u, 2.6, 370, 295, () => { rr(g, 262, 248, 210, 96, "#fff", 34); for (let i = 0; i < 3; i++) ell(g, 317 + i * 48, 296 - Math.max(0, Math.sin(u * 7 - i)) * 12, 13, 13, "#8a6a4a"); });
+    popIn(g, u, 3.9, 400, 415, () => { rr(g, 262, 368, 376, 96, "#fff", 34); tick(g, 312, 416, 26); word(g, at(1), 488, 417, 36, C.ink, 280); });
+  } else if (type === "save") {
+    popIn(g, u, 1, 450, 260, () => { ell(g, 450, 260, 180, 180, "#d9a441"); ell(g, 450, 260, 164, 164, "#fdf3df"); poly(g, [[378, 155], [522, 155], [522, 370], [450, 312], [378, 370]], C.main); });
+    for (let i = 0; i < 3; i++) twinkle(g, [610, 300, 640][i], [130, 400, 340][i], 26 * Math.abs(Math.sin(u * 3 + i)), "#ffd36a");
+  } else if (type === "grid") {
+    const n = L.length, cols = n > 4 ? 3 : n > 1 ? 2 : 1, lines = Math.ceil(n / cols) || 1, cw = 900 / cols, ch = Math.min(176, 520 / lines);
+    L.forEach((l, i) => {
+      const inRow = Math.min(cols, n - Math.floor(i / cols) * cols), x = (i % cols) * cw + (cols - inRow) * cw / 2, y = (520 - lines * ch) / 2 + Math.floor(i / cols) * ch, dark = (i % cols + Math.floor(i / cols)) % 2;
+      popIn(g, u, .3 + i * .22, x + cw / 2, y + ch / 2, () => {
+        rr(g, x + 8, y + 7, cw - 16, ch - 14, dark ? C.sub : "#fdf3df", 22, "#f2c46d", 5);
+        ell(g, x + cw / 2, y + ch * .33, ch * .2, ch * .2, C.main); word(g, String(i + 1), x + cw / 2, y + ch * .34, ch * .26, "#fff");
+        word(g, l, x + cw / 2, y + ch * .72, Math.min(40, ch * .25), dark ? "#fff" : C.ink, cw - 36);
+      });
+    });
+  } else if (L.length === 1) {
+    popIn(g, u, .4, 450, 260, () => { rr(g, 90, 170, 720, 180, "#fff", 36, "#d9a441", 7); word(g, L[0], 450, 262, 72, C.ink, 640); });
+  } else {
+    L.slice(0, 5).forEach((l, i) => { const h0 = Math.min(5, L.length) * 98, y = (520 - h0) / 2 + i * 98; popIn(g, u, .4 + i * .6, 450, y + 43, () => { rr(g, 90, y, 720, 86, "#fff", 24, "#d9a441", 5); ell(g, 148, y + 43, 28, 28, tones[i % 3]); word(g, String(i + 1), 148, y + 45, 34, "#fff"); word(g, l, 490, y + 44, 42, C.ink, 580); }); });
+  }
+}
+
+/* ---- the guide character ---- */
+const MOUTHS = {a:[24,22], i:[27,9], u:[11,13], e:[24,14], o:[16,21]};
+/* an original sprout spirit; feet at (0,0), about 400 tall */
+function drawSprout(g, s){
+  const body = s.color, dark = s.color2;
+  const arm = (side, deg) => { g.save(); g.translate(side * 82, -150); g.rotate(-side * deg * Math.PI / 180); rr(g, -18, -8, 36, 86, body, 18, dark, 4); ell(g, 0, 84, 24, 24, "#fdf1d8"); g.restore(); };
+  ell(g, -42, -12, 36, 18, dark); ell(g, 42, -12, 36, 18, dark);
+  if (s.lArm <= 90) arm(-1, s.lArm);
+  if (s.rArm <= 90) arm(1, s.rArm);
+  g.save(); g.translate(0, -150); g.rotate(s.tilt * Math.PI / 180); g.translate(0, 150);
+  seg(g, [[0, -318], [-4, -350], [6, -372]], dark, 12);
+  ell(g, -34, -374, 44, 21, "#8fbf5a", .45); ell(g, 42, -384, 46, 22, "#a9d16b", -.4);
+  g.beginPath(); g.moveTo(0, -325); g.bezierCurveTo(78, -322, 118, -240, 114, -150); g.bezierCurveTo(112, -60, 70, -22, 0, -22); g.bezierCurveTo(-70, -22, -112, -60, -114, -150); g.bezierCurveTo(-118, -240, -78, -322, 0, -325);
+  g.fillStyle = body; g.fill(); g.strokeStyle = dark; g.lineWidth = 6; g.stroke();
+  ell(g, 0, -192, 88, 82, "#fdf1d8");
+  for (const x of [-37, 37]) {
+    if (s.blink) seg(g, [[x - 14, -215], [x, -209], [x + 14, -215]], "#3b2a22", 6);
+    else { ell(g, x, -215, 13, 17, "#3b2a22"); ell(g, x + 4, -221, 5, 5, "#fff"); }
+    ell(g, x * 1.65, -180, 17, 10, "#f39c9c99");
+  }
+  if (s.mouth) { const [w, hh] = MOUTHS[s.mouth]; ell(g, 0, -170 + hh * .25, w, hh, "#8c2f33"); ell(g, 0, -170 + hh * .7, w * .6, hh * .4, "#ef8484"); }
+  else seg(g, [[-17, -173], [-8, -164], [0, -162], [8, -164], [17, -173]], "#8c4232", 5);
+  twinkle(g, 0, -76, 20, "#fdf1d8");
+  g.restore();
+  if (s.lArm > 90) arm(-1, s.lArm);
+  if (s.rArm > 90) arm(1, s.rArm);
+}
+
+/* ---- lip sync ---- */
+const KANA_ROWS = {a:"あかさたなはまやらわがざだばぱぁゃ", i:"いきしちにひみりぎじぢびぴぃ", u:"うくすつぬふむゆるぐずづぶぷぅゅゔ", e:"えけせてねへめれげぜでべぺぇ", o:"おこそとのほもよろをごぞどぼぽぉょ"};
+function vowelsOf(text){
+  const out = [];
+  for (let ch of String(text)) {
+    const code = ch.charCodeAt(0);
+    if (code >= 0x30a1 && code <= 0x30f6) ch = String.fromCharCode(code - 0x60);
+    const v = Object.keys(KANA_ROWS).find(k => KANA_ROWS[k].includes(ch));
+    if (v) out.push(v);
+    else if (ch === "ー") out.push(out.at(-1) || "a");
+    else if ("んっ、。！？!?,. 　|".includes(ch)) out.push(null);
+    else if (/[aiueo]/i.test(ch)) out.push(ch.toLowerCase());
+    else if (/[\u3400-\u9fff\d]/.test(ch)) out.push("aiueo"[code % 5], "aiueo"[(code >> 3) % 5]); /* readings unknown */
+  }
+  return out;
+}
+const ENV_HZ = 60;
+function loudness(m){
+  if (m.env) return m.env;
+  const data = m.buffer.getChannelData(0), step = Math.max(1, Math.round(m.buffer.sampleRate / ENV_HZ));
+  const env = new Float32Array(Math.ceil(data.length / step));
+  for (let i = 0; i < env.length; i++) { let sum = 0, n = 0; for (let j = i * step; j < (i + 1) * step && j < data.length; j += 4) { sum += data[j] * data[j]; n++; } env[i] = Math.sqrt(sum / (n || 1)); }
+  const limit = env.reduce((a, b) => Math.max(a, b), 0) * .12;
+  const voiced = new Uint32Array(env.length + 1);
+  for (let i = 0; i < env.length; i++) voiced[i + 1] = voiced[i] + (env[i] > limit ? 1 : 0);
+  return m.env = {env, limit, voiced};
+}
+let paintingProject = null;
+/* mouth shape at time t: follows the narration audio if there is one, otherwise the subtitle on screen */
+function mouthAt(p, t){
+  if (!p) return null;
+  const voices = p.audios.filter(a => typeof a.lip === "string");
+  if (voices.length) {
+    const a = voices.find(a => t >= a.start && t < a.start + a.dur), m = a && media.get(a.mediaId);
+    if (!m?.buffer) return null;
+    const {env, limit, voiced} = loudness(m), i = Math.floor((t - a.start + a.offset) * ENV_HZ);
+    if (!(env[i] > limit)) return null;
+    const list = vowelsOf(a.lip).filter(Boolean);
+    if (!list.length) return "aiueo"[Math.floor(t * 8) % 5];
+    return list[Math.min(list.length - 1, Math.floor(voiced[i] / (voiced[env.length] || 1) * list.length))];
+  }
+  const s = p.items.find(i => i.sub && t >= i.start && t < i.start + i.dur);
+  if (!s) return null;
+  const list = vowelsOf(s.read || s.text);
+  return list[Math.floor((t - s.start) / Math.max(.05, s.dur) * list.length)] ?? null;
+}
+function drawChara(g, it, t, w, hh, animate){
+  const u = t - it.start;
+  const talking = !it.closed && !!paintingProject?.items.some(i => i.sub && t >= i.start && t < i.start + i.dur);
+  const mouth = it.closed ? null : mouthAt(paintingProject, t);
+  let lArm = 16 + (talking ? Math.sin(t * 3.1) * 8 : 0), rArm = talking ? 48 + Math.sin(t * 5.2) * 26 : 20, pose = it.pose || "auto";
+  if (pose === "wave" || (pose === "auto" && u < (it.waveFor || 0))) { rArm = 122 + Math.sin(u * 9) * 20; pose = "wave"; }
+  else if (pose === "spread") { const k = animate ? smooth((u - .3) / .6) : 1; lArm = 16 + k * (96 + Math.sin(t * 3) * 7); rArm = 20 + k * (92 + Math.sin(t * 3) * 7); }
+  const blink = !it.closed && t % 3.7 < .13, bob = it.closed ? 0 : Math.sin(t * 2.4) * hh * .012;
+  g.translate(0, hh / 2);
+  ell(g, 0, 0, w * .4, hh * .045, "#2a120c40");
+  g.translate(0, bob);
+  const sprites = it.sprites;
+  if (sprites?.neutral && media.get(sprites.neutral.id)) {
+    const has = n => sprites[n] && media.get(sprites[n].id);
+    const first = (...names) => names.find(n => n && has(n));
+    const open = mouth && "aeo".includes(mouth);
+    const armPose = pose === "wave" ? first("wave") : pose === "spread" ? first("spread", "wave") : null;
+    const name = armPose ? first(open && armPose + "_a", armPose) : mouth ? first(mouth, open ? "a" : "u", "neutral") : first(blink && "blink", "neutral");
+    const s = sprites[name], img = media.get(s.id).el, base = media.get(sprites.neutral.id).el;
+    const z = hh / base.naturalHeight * (s.k || 1);
+    g.rotate(Math.sin(t * 1.7) * .02);
+    g.drawImage(img, -s.ax * z, -img.naturalHeight * z, img.naturalWidth * z, img.naturalHeight * z);
+  } else {
+    g.scale(hh / 405, hh / 405);
+    drawSprout(g, {mouth, blink, lArm, rArm, tilt:it.closed ? 0 : Math.sin(t * 1.7) * 2.2, color:it.color, color2:it.color2 || "#2f6f63"});
+  }
+}
+
+/* ---- character images: cut out the flat background, then match sizes ---- */
+function cutPixels(data, W, H){
+  const n = W * H, alpha = new Float32Array(n);
+  let opaque = true;
+  for (let i = 0; i < n; i++) { alpha[i] = data[i * 4 + 3] / 255; if (alpha[i] < .99) opaque = false; }
+  if (opaque) {
+    const bg = [0, 1, 2].map(c => { const v = []; for (let y = 0; y < Math.min(8, H); y++) for (let x = 0; x < Math.min(8, W); x++) v.push(data[(y * W + x) * 4 + c], data[(y * W + W - 1 - x) * 4 + c]); return v.sort((a, b) => a - b)[v.length >> 1]; });
+    for (let i = 0; i < n; i++) {
+      const o = i * 4, a = clamp((Math.hypot(data[o] - bg[0], data[o + 1] - bg[1], data[o + 2] - bg[2]) - 60) / 80, 0, 1);
+      alpha[i] = a;
+      if (a > .05 && a < 1) for (let c = 0; c < 3; c++) data[o + c] = (data[o + c] - (1 - a) * bg[c]) / a;
+    }
+    const green = bg[1] > Math.max(bg[0], bg[2]) + 60, magenta = Math.min(bg[0], bg[2]) > bg[1] + 60;
+    if (green || magenta) {
+      let near = Uint8Array.from(alpha, a => a < .5);
+      for (let k = 0; k < 3; k++) { const next = near.slice(); for (let i = 0; i < n; i++) if (near[i]) { if (i % W) next[i - 1] = 1; if (i % W < W - 1) next[i + 1] = 1; if (i >= W) next[i - W] = 1; if (i < n - W) next[i + W] = 1; } near = next; }
+      for (let i = 0; i < n; i++) if (near[i]) {
+        const o = i * 4;
+        if (green) data[o + 1] = Math.min(data[o + 1], Math.max(data[o], data[o + 2]) + 8);
+        else { const spill = Math.max(0, Math.min(data[o], data[o + 2]) - data[o + 1] - 8); data[o] -= spill; data[o + 2] -= spill; }
+      }
+    }
+  }
+  /* keep only the character: the largest connected blob */
+  const label = new Int32Array(n), stack = new Int32Array(n);
+  let best = 0, bestSize = 0, id = 0;
+  for (let s = 0; s < n; s++) {
+    if (label[s] || alpha[s] <= .5) continue;
+    let top = 0, size = 0; label[s] = ++id; stack[top++] = s;
+    while (top) {
+      const i = stack[--top]; size++;
+      for (const j of [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && !label[j] && alpha[j] > .5) { label[j] = id; stack[top++] = j; }
+    }
+    if (size > bestSize) { bestSize = size; best = id; }
+  }
+  if (!best) throw new Error("キャラクターが見つかりません。緑かピンク紫一色の背景の画像を使ってください");
+  let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (let i = 0; i < n; i++) if (label[i] === best) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+  const keep = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (label[i] === best) for (const d of [0, -1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) if (i + d >= 0 && i + d < n) keep[i + d] = 1;
+  for (let i = 0; i < n; i++) data[i * 4 + 3] = keep[i] ? Math.round(alpha[i] * 255) : 0;
+  const w = x1 - x0, hh = y1 - y0, mask = new Uint8Array(w * hh);
+  let fx0 = w, fx1 = -1;
+  for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+    const on = data[((y + y0) * W + x + x0) * 4 + 3] > 128; mask[y * w + x] = on;
+    if (on && y >= Math.floor(hh * .94)) { fx0 = Math.min(fx0, x); fx1 = Math.max(fx1, x); }
+  }
+  return {x0, y0, w, h:hh, mask, ax:fx1 >= 0 ? (fx0 + fx1) / 2 : w / 2};
+}
+/* size of a pose relative to neutral, judged on the lower body: arms and face change, legs and hem do not */
+function matchScale(ref, pose){
+  const H = ref.h, pts = [];
+  for (let j = 0; j < 36; j++) for (let i = 0; i < 80; i++) pts.push([(i / 79 - .5) * H, (.004 + j / 35 * .276) * H]);
+  const sample = (m, k, dx) => ([px, py]) => { const x = Math.round(m.ax + (px + dx) / k), y = Math.round(m.h - py / k); return x >= 0 && x < m.w && y >= 0 && y < m.h ? m.mask[y * m.w + x] : 0; };
+  const want = pts.map(sample(ref, 1, 0)), base = H / pose.h;
+  let best = {score:0, k:base};
+  for (let s = 0; s <= 60; s++) {
+    const k = base * .7 * Math.pow(1.45 / .7, s / 60);
+    for (let d = -3; d <= 3; d++) {
+      const got = sample(pose, k, d * .01 * H);
+      let both = 0, any = 0;
+      for (let i = 0; i < pts.length; i++) { const b = got(pts[i]); both += want[i] & b; any += want[i] | b; }
+      if (both / (any || 1) > best.score) best = {score:both / (any || 1), k};
+    }
+  }
+  return best;
+}
+const POSES = [["neutral","（基本の画像）",true], ["a","口を「あ」の形に大きく開ける",false], ["blink","目を閉じて微笑む",false], ["u","口を小さくすぼめる",false],
+  ["wave","右側の手を顔の横に上げて手を振る。口は閉じる",false], ["wave_a","手振りのまま、口を「あ」の形に開ける",false], ["spread","両手を左右に広げる。口は閉じる",false], ["spread_a","両手を広げたまま、口を「あ」の形に開ける",false]];
+async function cutImage(file){
+  const img = new Image(), url = URL.createObjectURL(file);
+  try { const p = once(img, "load"); img.src = url; await p; } finally { URL.revokeObjectURL(url); }
+  const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = h("canvas", {width:Math.round(img.naturalWidth * k), height:Math.round(img.naturalHeight * k)}), g = c.getContext("2d");
+  g.drawImage(img, 0, 0, c.width, c.height);
+  const px = g.getImageData(0, 0, c.width, c.height), cut = cutPixels(px.data, c.width, c.height);
+  g.putImageData(px, 0, 0);
+  const out = h("canvas", {width:cut.w, height:cut.h});
+  out.getContext("2d").drawImage(c, cut.x0, cut.y0, cut.w, cut.h, 0, 0, cut.w, cut.h);
+  return {cut, blob:await new Promise(r => out.toBlob(r, "image/png"))};
+}
+/* files: {poseName: File}; returns the sprites map, warnings included */
+async function buildSprites(files, previous){
+  const cuts = {};
+  for (const [name, file] of Object.entries(files)) cuts[name] = await cutImage(file);
+  const sprites = {...previous}, warnings = [];
+  let ref = cuts.neutral?.cut;
+  if (!ref) {
+    if (!sprites.neutral) throw new Error("基本の画像（neutral）が必要です");
+    const m = await loadMedia(sprites.neutral.id), c = h("canvas", {width:m.el.naturalWidth, height:m.el.naturalHeight}), g = c.getContext("2d");
+    g.drawImage(m.el, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    ref = {w:c.width, h:c.height, ax:sprites.neutral.ax, mask:Uint8Array.from({length:c.width * c.height}, (_, i) => d[i * 4 + 3] > 128)};
+  }
+  for (const [name, {cut, blob}] of Object.entries(cuts)) {
+    const match = name === "neutral" ? {score:1, k:1} : matchScale(ref, cut);
+    if (match.score < .75) warnings.push(name + "：下半身が基本の画像と違います。大きさと服を確認してください");
+    const m = await addMediaFile(new File([blob], "キャラ " + name + ".png", {type:"image/png"}), "image");
+    sprites[name] = {id:m.id, ax:cut.ax, k:match.k};
+  }
+  return {sprites, warnings};
+}
+
+/* ---- script <-> data ---- */
+const REEL_SAMPLE = `テーマ: 室内
+[導入]
+見出し: 朝の支度を
+見出し: ラクにしたい人へ
+大見出し: 3つのコツ
+ナレ: 朝の支度がラクになる、
+ナレ: 3つのコツを紹介します。
+ナレ: あとで見返せるように、保存してね。
+
+[項目]
+タイトル: 前の晩に準備
+説明: 服と持ち物をそろえる
+図解: チェック表
+ラベル: 持ち物 / 服 / かばん / くつ下 / 鍵 / ハンカチ
+ナレ: 1つ目は、前の晩の準備。
+ナレ: 服と持ち物をそろえておくと、
+ナレ: 朝に迷いません。
+
+[項目]
+タイトル: 起きる時間を固定
+説明: 毎朝同じリズムにする
+図解: 時間で動く
+ラベル: 朝7時 / カーテンを開ける / 水を一杯
+ナレ: 2つ目は、起きる時間の固定。
+ナレ: 同じ時間に起きると、
+ナレ: 支度の流れが整います。
+
+[項目]
+タイトル: 順番を決める
+説明: 考えずに手が動く
+図解: 一覧
+ラベル: 顔を洗う / 着替える / 朝ごはん / 出かける
+ナレ: 3つ目は、順番を決めること。
+ナレ: いつも同じ順にすると、
+ナレ: 考えずに手が動きます。
+
+[まとめ]
+見出し: この3つで
+見出し: 朝にゆとりを
+呼びかけ: 保存して試してね
+ナレ: この3つを試すだけで、
+ナレ: 朝にゆとりができます。
+ナレ: 保存して、明日から試してね。
+`;
+function parseScript(text){
+  const data = {theme:"room", intro:{telop:[], big:"", narration:[]}, features:[], outro:{telop:[], cta:"", narration:[]}};
+  let section = null;
+  String(text).split("\n").forEach((raw, n) => {
+    const line = raw.trim();
+    if (!line || line.startsWith("#") || line.startsWith("```")) return;
+    const head = /^[\[［【](.+?)[\]］】]$/.exec(line);
+    if (head) {
+      if (head[1] === "導入") section = data.intro;
+      else if (head[1] === "まとめ") section = data.outro;
+      else if (head[1] === "項目") data.features.push(section = {title:"", sub:"", diagram:"list", labels:[], narration:[]});
+      else throw new Error(`${n + 1}行目：[導入]・[項目]・[まとめ] のどれかにしてください`);
+      return;
+    }
+    const kv = /^([^:：]+)[:：]\s*(.*)$/.exec(line);
+    if (!kv) throw new Error(`${n + 1}行目：「項目名: 内容」の形にしてください`);
+    const [, key, value] = kv;
+    if (key === "テーマ") return void (data.theme = /クリスマス|christmas/i.test(value) ? "christmas" : "room");
+    if (!section) throw new Error(`${n + 1}行目の前に [導入] などの見出しが必要です`);
+    if (key === "ナレ") { const [said, read] = value.split(/\s*(?:=>|＝＞|→)\s*/); if (said) section.narration.push(read ? {text:said, read} : {text:said}); }
+    else if (key === "見出し" && section.telop) section.telop.push(value);
+    else if (key === "大見出し") section.big = value;
+    else if (key === "呼びかけ") section.cta = value;
+    else if (key === "タイトル") section.title = value;
+    else if (key === "説明") section.sub = value;
+    else if (key === "短い名前") section.short = value;
+    else if (key === "図解") section.diagram = Object.keys(DIAGRAM_TYPES).find(k => k === value || DIAGRAM_TYPES[k] === value) || "list";
+    else if (key === "ラベル") section.labels = value.split(/\s*[\/／]\s*/).filter(Boolean);
+    else throw new Error(`${n + 1}行目：「${key}」は使えません`);
+  });
+  if (!data.intro.narration.length || !data.outro.narration.length) throw new Error("[導入] と [まとめ] にナレが必要です");
+  if (!data.features.length || data.features.length > 9) throw new Error("[項目] は1〜9個にしてください");
+  data.features.forEach((f, i) => { if (!f.title) throw new Error(`項目${i + 1}にタイトルがありません`); });
+  return data;
+}
+function toScript(data){
+  const said = list => list.map(n => `ナレ: ${n.text}${n.read ? " => " + n.read : ""}`);
+  const out = ["テーマ: " + (data.theme === "christmas" ? "クリスマス" : "室内"), "[導入]", ...data.intro.telop.map(t => "見出し: " + t), "大見出し: " + data.intro.big, ...said(data.intro.narration)];
+  for (const f of data.features) out.push("", "[項目]", "タイトル: " + f.title, "説明: " + f.sub, ...(f.short ? ["短い名前: " + f.short] : []), "図解: " + DIAGRAM_TYPES[f.diagram], "ラベル: " + f.labels.join(" / "), ...said(f.narration));
+  out.push("", "[まとめ]", ...data.outro.telop.map(t => "見出し: " + t), "呼びかけ: " + data.outro.cta, ...said(data.outro.narration));
+  return out.join("\n") + "\n";
+}
+/* project.json of the desktop skill; diagrams.js and character.js are code and are not read */
+function fromSkillProject(p){
+  const str = v => typeof v === "string" ? v.slice(0, 200) : "";
+  const said = list => (Array.isArray(list) ? list : []).map(n => typeof n === "string" ? {text:n} : {text:str(n?.text), ...(n?.read ? {read:str(n.read)} : {})}).filter(n => n.text);
+  if (!p?.intro || !p?.outro || !Array.isArray(p.features)) throw new Error("project.json の形ではありません");
+  const arr = v => (Array.isArray(v) ? v : []).map(str).filter(Boolean);
+  return parseScript(toScript({
+    theme:p.theme === "christmas" ? "christmas" : "room",
+    intro:{telop:arr(p.intro.telop), big:str(p.intro.big), narration:said(p.intro.narration)},
+    features:p.features.map(f => ({title:str(f.title), sub:str(f.sub), short:str(f.short), diagram:Object.hasOwn(DIAGRAM_TYPES, f.diagram) ? f.diagram : "list", labels:arr(f.labels).length ? arr(f.labels) : [str(f.short || f.title)], narration:said(f.narration)})),
+    outro:{telop:arr(p.outro.telop), cta:str(p.outro.cta), narration:said(p.outro.narration)}
+  }));
+}
+function toSkillProject(data){
+  const said = list => list.map(n => n.read ? {text:n.text, read:n.read} : n.text);
+  return {theme:data.theme === "christmas" ? "christmas" : "simple", bgm:"calm", target_seconds:[75, 85], voice:{speaker:8, speed:1.12, intonation:1.12},
+    intro:{telop:data.intro.telop, big:data.intro.big, saveIcon:true, slot:6, narration:said(data.intro.narration)},
+    features:data.features.map(f => ({title:f.title, sub:f.sub, ...(f.short ? {short:f.short} : {}), diagram:f.diagram, labels:f.labels, slot:7, narration:said(f.narration)})),
+    outro:{telop:data.outro.telop, cta:data.outro.cta, slot:9, narration:said(data.outro.narration)}};
+}
+const narrationOf = data => [data.intro, ...data.features, data.outro].flatMap(s => s.narration);
+const readingOf = n => (n.read || n.text.replaceAll("|", "")).trim();
+const lineKey = n => readingOf(n);
+const estimateSeconds = text => Math.max(.8, [...text].length / 6.5);
+
+/* ---- lay the script out on the timeline ---- */
+/* lines: {key: {mediaId, duration}} for narration that already exists */
+function layoutReel(data, {lines = {}, character = {}, bgm = null} = {}){
+  const clips = [], items = [], audios = [];
+  const em = s => [...String(s)].reduce((a, c) => a + (c.charCodeAt(0) < 128 ? .64 : 1), 0) || 1;
+  const fit = (s, base, max) => Math.min(base, max / em(s));
+  const all = [data.intro, ...data.features, data.outro];
+  let T0 = 0;
+  all.forEach((sc, i) => {
+    const intro = i === 0, outro = i === all.length - 1;
+    let cur = T0 + .35;
+    const spoken = sc.narration.map(n => {
+      const have = lines[lineKey(n)], d = have?.duration || estimateSeconds(readingOf(n)), s = {n, start:cur, dur:d, mediaId:have?.mediaId};
+      cur += d + .08; return s;
+    });
+    const end = Math.round(Math.max(T0 + (intro ? 6 : outro ? 9 : 7), cur + (outro ? 2 : .25)) * 30) / 30;
+    const dur = end - T0;
+    clips.push(newClip({bg:data.theme, color:"#d9bd9c", color2:"#875a3b", dur, reel:true}));
+    const add = (type, at, o) => items.push(newItem(type, {start:T0 + at, dur:dur - at, reel:true, ...o}));
+    /* text given as size and centre in pixels of a 1080×1920 frame */
+    const text = (str, at, y, px, width, o) => str && add("text", at, {text:str, x:.5, y:y / REEL_H, size:px / 1080, w:width / 1080, h:px * 1.4 / REEL_H, font:"round", strokeW:.13, stroke:"#4a2a1e", anim:"pop", ...o});
+    const card = (at, diagram, labels, o) => add("card", at, {diagram, labels:labels.join("\n"), x:.5, y:825 / REEL_H, w:900 / 1080, h:520 / REEL_H, paper:true, ...o});
+    let cx = 770, pose = "auto", waveFor = 0;
+    if (intro) {
+      cx = 330; waveFor = 3.6;
+      sc.telop.forEach((l, k) => text(l, .05 + k * .15, 355 + k * 125, fit(l, k ? 94 : 100, 940), 1000));
+      text(sc.big, .45, 690, fit(sc.big, 184, 920), 1040);
+      card(.8, "save", [], {x:850 / 1080, y:970 / REEL_H, w:360 / 1080, h:208 / REEL_H, paper:false});
+    } else if (outro) {
+      cx = 540; pose = "spread";
+      sc.telop.forEach((l, k) => text(l, .05 + k * .3, 245 + k * 113, fit(l, k ? 82 : 88, 940), 1000));
+      if (sc.cta) text(sc.cta, Math.min(2.6, dur / 2), 470, fit(sc.cta, 54, 600), 900, {bgOn:true, bg:"#b9812a", strokeW:0, stroke:"#000000"});
+      card(.1, "grid", data.features.map(f => f.short || f.title), {y:805 / REEL_H});
+    } else {
+      const size = fit(sc.title, 96, 790), width = em(sc.title) * size + 146, x0 = 540 - width / 2;
+      add("shape", .05, {shape:"circle", color:"#c9664f", x:(x0 + 58) / 1080, y:292 / REEL_H, w:124 / 1080, h:124 / REEL_H, borderW:.008, borderColor:"#ffffff", anim:"pop"});
+      text(String(i), .05, 294, 80, 120, {x:(x0 + 58) / 1080, strokeW:0});
+      text(sc.title, .05, 295, size, em(sc.title) * size + 40, {x:(x0 + 146 + em(sc.title) * size / 2) / 1080});
+      text(sc.sub, .35, 432, fit(sc.sub, 50, 960), 1000);
+      card(.1, sc.diagram, sc.labels);
+    }
+    add("chara", 0, {x:cx / 1080, y:1247 / REEL_H, w:270 / 1080, h:330 / REEL_H, pose, waveFor, color:character.color || "#5fbfa8", color2:character.color2 || "#2f6f63", ...(character.sprites ? {sprites:structuredClone(character.sprites)} : {})});
+    spoken.forEach(({n, start, dur:d, mediaId}, k) => {
+      const next = spoken[k + 1], shown = next ? next.start - start : Math.min(d + .4, end - start), lns = n.text.split("|");
+      const longest = lns.reduce((a, b) => em(a) > em(b) ? a : b), size = fit(longest, 46, 800);
+      items.push(newItem("text", {reel:true, sub:true, read:readingOf(n), text:lns.join("\n"), start, dur:shown, x:500 / 1080, y:1500 / REEL_H, w:860 / 1080, h:lns.length * 70 / REEL_H, size:size / 1080, font:"round", bgOn:true, bg:"#4a2a1e"}));
+      if (mediaId) audios.push({id:uid(), reel:true, mediaId, start, dur:d, offset:0, volume:1, fade:0, lip:readingOf(n)});
+    });
+    T0 = end;
+  });
+  if (bgm) audios.push({id:uid(), reel:true, mediaId:bgm, start:0, dur:T0, offset:0, volume:.14, fade:1.5});
+  return {clips, items, audios, total:T0};
+}
+
+/* ---- working with the open project ---- */
+const reelMeta = () => P.reel ||= {script:REEL_SAMPLE, lines:{}, character:{color:"#5fbfa8", color2:"#2f6f63"}, voice:"Kore", bgm:true, credit:""};
+function reelData(){ return parseScript(reelMeta().script); }
+async function rebuildReel(){
+  if (viewOnly) return toast("閲覧モードでは変更できません");
+  let data;
+  try { data = reelData(); } catch (e) { return toast(e.message); }
+  const r = reelMeta(), project = P;
+  for (const line of Object.values(r.lines)) await loadMedia(line.mediaId).catch(() => {});
+  let layout = layoutReel(data, {lines:r.lines, character:r.character});
+  if (r.bgm) {
+    /* one original loop, regenerated only when the reel grows past it */
+    let m = r.bgmId && await loadMedia(r.bgmId).catch(() => null);
+    if (!m || m.duration < layout.total - .1) m = await addMediaFile(sampleWav(Math.ceil(layout.total) + 1, "calm", "リール"));
+    r.bgmId = m.id;
+    layout = layoutReel(data, {lines:r.lines, character:r.character, bgm:m.id});
+  }
+  if (P !== project) return;
+  pause(); sel = null;
+  /* things the user added by hand are kept */
+  Object.assign(P, {kind:"reel", w:REEL_W, h:REEL_H, clips:layout.clips,
+    items:[...layout.items, ...P.items.filter(i => !i.reel)], audios:[...layout.audios, ...P.audios.filter(a => !a.reel)]});
+  T = Math.min(2, total(P) - .001); commit();
+  return layout;
+}
+function confirmed(title, message, ok){
+  return new Promise(res => modal(title, h("p", {}, message), [["キャンセル", () => res(false)], [ok, () => res(true), "primary"]]));
+}
+async function askRebuild(){
+  if (P.items.some(i => i.reel) && !await confirmed("組み立て直しますか？", "台本から作った場面・文字・図解・キャラクターは作り直され、手で直した内容は失われます（自分で追加した素材は残ります）。元に戻すで戻せます。", "組み立てる")) return;
+  const layout = await rebuildReel();
+  if (layout) toast(`リールを組み立てました（${layout.total.toFixed(1)}秒${layout.total < 75 || layout.total > 85 ? "。目安は75〜85秒です" : ""}）`);
+}
+async function newReel(){
+  const d = blank("reel"); d.name = "キャラリール";
+  await create(d); reelMeta(); await rebuildReel();
+  if (panelName !== "reel") openPanel("reel");
+}
+const scriptNotes = () => {
+  const data = reelData(), r = reelMeta(), layout = layoutReel(data, {lines:r.lines});
+  const names = ["導入", ...data.features.map((f, i) => `${i + 1} ${f.title}`), "まとめ"];
+  const made = narrationOf(data).every(n => r.lines[lineKey(n)]);
+  let t = 0;
+  const out = [`# 台本（${made ? "秒数は音声の実測" : "秒数は予定（音声作成前）"}、合計 ${layout.total.toFixed(1)}秒）`, ""];
+  [data.intro, ...data.features, data.outro].forEach((s, i) => {
+    const d = layout.clips[i].dur, telop = s.telop ? [...s.telop, s.big || s.cta].filter(Boolean) : [s.title, s.sub];
+    out.push(`## ${t.toFixed(1)}〜${(t + d).toFixed(1)}秒｜${names[i]}`, "", "**画面文字**", ...telop.map(x => "- " + x), "");
+    if (s.diagram) out.push(`**図解**：${DIAGRAM_TYPES[s.diagram]}（${s.labels.join("、")}）`, "");
+    out.push(`**ナレーション**：「${s.narration.map(n => n.text.replaceAll("|", "")).join("")}」`, "");
+    t += d;
+  });
+  if (r.credit) out.push("**クレジット**：" + r.credit, "");
+  return out.join("\n");
+};
+function videoPrompt(){
+  const data = reelData(), seconds = Math.round(layoutReel(data).total);
+  const said = s => s.narration.map(n => n.text.replaceAll("|", "")).join("");
+  return `縦型ショート動画（1080×1920、約${seconds}秒、日本語）を1本作ってください。
+
+【見せ方】
+・ナレーションは聞き取りやすい速さ。BGMは小さく
+・テロップは大きな丸ゴシックの白文字に濃い縁。1画面に長文を置かない
+・字幕はナレーションに合わせて下部へ。Instagramのボタンに重ねない
+・案内役はオリジナルの若葉の精（丸い体、頭に2枚の葉、指のない丸い手）。全場面で同じ姿
+・背景は${data.theme === "christmas" ? "クリスマスの室内" : "明るい室内"}。各項目は中央に内容を表す図解カード
+
+【構成と台本】
+導入｜画面文字：${[...data.intro.telop, data.intro.big].join(" / ")}
+ナレーション：「${said(data.intro)}」
+
+${data.features.map((f, i) => `${i + 1}｜画面文字：${f.title} / ${f.sub}
+図解：${DIAGRAM_TYPES[f.diagram]}（${f.labels.join("、")}）
+ナレーション：「${said(f)}」`).join("\n\n")}
+
+まとめ｜画面文字：${[...data.outro.telop, data.outro.cta].join(" / ")}
+図解：全項目の一覧。最後の画面は2秒止める
+ナレーション：「${said(data.outro)}」
+
+【禁止】
+・日本語の誤字や崩れ、指定にない文字やロゴ
+・場面ごとにキャラクターの顔や服が変わること
+・実在の人物や、他の作品のキャラクターに似せること
+`;
+}
+const geminiPrompts = (desc, background) => `■ 基本の画像（neutral.png）
+オリジナルキャラクターの画像を1枚作ってください。
+キャラクター：${desc}。手は指のないミトン型。
+構図：正面を向いた全身立ち姿を1体だけ。頭の先から足元まで全部入れ、中央に配置し、周りに余白をとる。両手は体の横に下ろす。口は閉じて微笑む。
+背景：${background}一色で塗りつぶす。影、床、模様、グラデーションは入れない。
+画風：やさしい絵本のような質感。
+禁止：文字、ロゴ、枠、小物の追加、2体目のキャラクター。
+縦横比は3:4。
+
+■ 差分（同じチャットで1枚ずつ。各回の先頭に次の文を付ける）
+さきほどの基本の画像を元に、指定した部分だけを変えてください。顔の形、髪、服、色、体の大きさ、立ち位置、背景色は変えないでください。
+${POSES.slice(1).map(([name, change]) => `・${name}.png：${change}`).join("\n")}
+`;
+function textDialog(title, text, filename){
+  const area = h("textarea", {rows:18, readonly:true, style:"width:100%", "aria-label":title, value:text});
+  modal(title, area, [["閉じる"], ["保存", () => saveFile(filename, new Blob([text], {type:"text/plain"}))],
+    ["コピー", async () => { try { await navigator.clipboard.writeText(text); toast("コピーしました"); } catch { toast("コピーできませんでした。「保存」を使ってください"); } }, "primary"]]);
+}
+function reelCover(){
+  const at = Math.min(3, P.clips[0].dur - .5);
+  const still = {...P, items:P.items.filter(i => !i.sub).map(i => i.type === "chara" ? {...i, closed:true, pose:"wave"} : i)};
+  const c = h("canvas", {width:P.w, height:P.h});
+  paint(c.getContext("2d"), still, at, P.w, P.h, false);
+  c.toBlob(b => saveFile(safeName() + "_cover.png", b), "image/png");
+}
+
+/* ---- reference video: scene list made inside the browser ---- */
+async function analyzeVideo(file){
+  const video = h("video", {muted:true, preload:"auto", playsInline:true}), url = URL.createObjectURL(file);
+  try {
+    const ready = once(video, "loadeddata"); video.src = url; await ready;
+    const length = video.duration;
+    if (!Number.isFinite(length) || !video.videoWidth) throw new Error("この動画は読み取れません");
+    const seek = t => new Promise(res => { video.onseeked = res; video.currentTime = t; });
+    const small = h("canvas", {width:32, height:56}), sg = small.getContext("2d", {willReadFrequently:true});
+    const step = Math.max(.5, length / 240), cuts = [0];
+    let prev = null;
+    for (let t = 0; t < length - .05; t += step) {
+      await seek(t); sg.drawImage(video, 0, 0, 32, 56);
+      const d = sg.getImageData(0, 0, 32, 56).data;
+      if (prev) { let diff = 0; for (let i = 0; i < d.length; i += 4) diff += Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]) + Math.abs(d[i + 2] - prev[i + 2]); if (diff / (32 * 56 * 3) > 22 && t - cuts.at(-1) >= 1) cuts.push(t); }
+      prev = d;
+    }
+    const shown = cuts.slice(0, 20), cw = 216, ch = Math.round(cw * video.videoHeight / video.videoWidth), cols = Math.min(5, shown.length);
+    const sheet = h("canvas", {width:cols * cw, height:Math.ceil(shown.length / cols) * (ch + 30)}), g = sheet.getContext("2d");
+    g.fillStyle = "#111"; g.fillRect(0, 0, sheet.width, sheet.height);
+    for (let i = 0; i < shown.length; i++) {
+      await seek(Math.min(length - .05, shown[i] + .6));
+      const x = (i % cols) * cw, y = Math.floor(i / cols) * (ch + 30);
+      g.drawImage(video, x, y, cw, ch);
+      g.fillStyle = "#fff"; g.font = "16px sans-serif"; g.textBaseline = "top"; g.fillText(`${i + 1}  ${shown[i].toFixed(1)}秒〜`, x + 6, y + ch + 6);
+    }
+    return {duration:length, cuts, image:sheet.toDataURL("image/jpeg", .85)};
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---- AI: script draft, narration, character poses (the user's own key) ---- */
+function reelAiReady(){
+  if (window.claude?.use) return aiAvailable();
+  if (aiKey) return true;
+  const d = $("reelKey"); if (d) { d.open = true; d.scrollIntoView({block:"nearest"}); }
+  toast("APIキーが必要です。下の「接続の設定」で入力してください");
+  return false;
+}
+function reelInstruction(theme, ref){
+  return `Instagramリール用の解説動画の台本を日本語で書いてください。題材：${theme}
+次の書式の文章だけを返してください。説明やコードブロックは不要です。[項目]は3〜9個、ナレは1行20文字まで、全体で75〜85秒ぶん。
+「図解」は次から1つ：${Object.entries(DIAGRAM_TYPES).filter(([k]) => k !== "grid" && k !== "save").map(([, v]) => v).join("、")}。ラベルは台本の言葉から取り「 / 」で区切ってください。
+確認できない事実（価格、数字、製品の機能など）は作らないでください。${ref ? `\n添付は参考動画の場面一覧です（全${ref.duration.toFixed(0)}秒、${ref.cuts.length}場面）。構成とテンポだけを参考にし、文面・キャラクター・絵は写さず新しく作ってください。` : ""}
+
+書式の例：
+${REEL_SAMPLE}`;
+}
+async function draftScript(theme, button){
+  if (!theme) return toast("題材を入力してください");
+  if (!reelAiReady()) return;
+  const project = P, ref = reelState.attach ? reelState.ref : null;
+  const input = [{type:"text", text:reelInstruction(theme, ref)}];
+  if (ref) input.push({type:"image", mime_type:"image/jpeg", data:ref.image.split(",")[1]});
+  const body = {model:modelFor("reel"), input};
+  button.disabled = true; button.textContent = "下書き中…";
+  try {
+    const res = await gemini("interactions", body);
+    logUsage("reel", body, res, theme.length);
+    const script = outputText(res).replace(/```\w*/g, "").trim() + "\n";
+    parseScript(script);
+    if (P !== project) return;
+    reelMeta().script = script; commit(); toast("下書きができました。内容を確認してから組み立ててください");
+  } catch (e) { toast("下書きできませんでした: " + e.message); }
+  if (P === project) redrawReel();
+}
+const pendingLines = () => { const r = reelMeta(); return [...new Map(narrationOf(reelData()).map(n => [lineKey(n), n])).values()].filter(n => !r.lines[lineKey(n)]); };
+let reelBusy = false;
+async function makeNarration(){
+  if (reelBusy || !reelAiReady()) return;
+  let todo;
+  try { todo = pendingLines(); } catch (e) { return toast(e.message); }
+  if (!todo.length) return toast("すべての行に音声があります");
+  if (!await confirmed("読み上げを生成しますか？", `${todo.length}行を1行ずつ生成します（${todo.length}回のリクエスト）。内容はGoogleに送信され、料金があなたのAPIキーに請求されることがあります。`, "生成する")) return;
+  const project = P, r = reelMeta(), model = modelFor("voice");
+  reelBusy = true; redrawReel();
+  let done = 0;
+  try {
+    for (const n of todo) {
+      const text = readingOf(n), body = {model, input:text, response_format:{type:"audio"}, generation_config:{speech_config:[{voice:r.voice}]}};
+      const res = await gemini("interactions", body);
+      logUsage("voice", body, res, text.length);
+      const found = (res.steps || []).filter(s => s.type === "model_output").flatMap(s => s.content || []).findLast(c => c.type === "audio");
+      if (!found) throw new Error("音声が返りませんでした");
+      const m = await addMediaFile(new File([await contentBlob(found, "audio")], "ナレーション " + text.slice(0, 16) + ".wav", {type:"audio/wav"}), "audio", {ai:"voice", prompt:text, at:Date.now()});
+      r.lines[lineKey(n)] = {mediaId:m.id, duration:m.duration}; done++;
+      if (P !== project) break;
+    }
+  } catch (e) { toast("読み上げを中断しました: " + e.message); }
+  reelBusy = false;
+  if (P !== project) { await store("projects", "put", project); return; }
+  if (done) { r.credit ||= "音声：Gemini TTS"; await rebuildReel(); toast(done + "行の音声を作り、長さに合わせて並べ直しました"); }
+  redrawReel();
+}
+/* voice files made elsewhere (for example VOICEVOX on a PC), one per narration line in order */
+async function importNarration(){
+  let list;
+  try { list = narrationOf(reelData()); } catch (e) { return toast(e.message); }
+  const files = (await pickFiles("audio/*")).sort((a, b) => a.name.localeCompare(b.name, "ja", {numeric:true}));
+  if (!files.length) return;
+  if (files.length !== list.length && !await confirmed("数が合いません", `ナレーションは${list.length}行、選んだ音声は${files.length}個です。先頭の行から順に割り当てますか？`, "割り当てる")) return;
+  const r = reelMeta();
+  for (let i = 0; i < Math.min(files.length, list.length); i++) {
+    try { const m = await addMediaFile(files[i], "audio"); r.lines[lineKey(list[i])] = {mediaId:m.id, duration:m.duration}; }
+    catch (e) { toast(files[i].name + ": " + e.message); }
+  }
+  await rebuildReel(); redrawReel();
+}
+async function applySprites(sprites){
+  reelMeta().character.sprites = sprites;
+  for (const it of P.items) if (it.type === "chara") { if (sprites) it.sprites = structuredClone(sprites); else delete it.sprites; }
+  commit(); redrawReel();
+}
+async function importPoses(){
+  const files = await pickFiles("image/*"); if (!files.length) return;
+  const byName = {};
+  for (const f of files) {
+    const stem = f.name.replace(/\.\w+$/, "").toLowerCase();
+    const name = POSES.map(p => p[0]).find(p => p === stem) || (files.length === 1 ? "neutral" : null);
+    if (name) byName[name] = f;
+  }
+  if (!Object.keys(byName).length) return toast("ファイル名を neutral.png、a.png、blink.png などにしてください");
+  try {
+    const {sprites, warnings} = await buildSprites(byName, byName.neutral ? {} : reelMeta().character.sprites);
+    await applySprites(sprites);
+    toast(warnings[0] || `${Object.keys(byName).length}枚を取り込みました${sprites.a ? "" : "（a.png が無いと口は動きません）"}`);
+  } catch (e) { toast(e.message); }
+}
+async function makePoses(desc, background){
+  if (reelBusy) return;
+  if (!desc) return toast("キャラクターの説明を入力してください");
+  if (!reelAiReady()) return;
+  const names = ["neutral","a","blink","wave","spread"];
+  if (!await confirmed("キャラクター画像を生成しますか？", `${names.length}枚を1枚ずつ生成します（${names.length}回のリクエスト）。内容はGoogleに送信され、料金があなたのAPIキーに請求されることがあります。`, "生成する")) return;
+  const project = P, model = modelFor("image");
+  reelBusy = true; redrawReel();
+  const files = {};
+  try {
+    let base = null;
+    for (const name of names) {
+      const change = POSES.find(p => p[0] === name)[1];
+      const text = base ? `添付の画像を元に、指定した部分だけを変えてください。顔の形、髪、服、色、体の大きさ、立ち位置、背景色は変えないでください。変える内容：${change}`
+        : `オリジナルキャラクターの画像。キャラクター：${desc}。手は指のないミトン型。正面を向いた全身立ち姿を1体だけ、頭から足元まで中央に。両手は体の横、口は閉じて微笑む。背景は${background}一色で、影や模様は入れない。文字、ロゴ、枠は入れない。`;
+      const body = {model, input:base ? [{type:"text", text}, base] : text, response_format:{type:"image", aspect_ratio:"3:4"}};
+      if (imageSize() !== "1K") body.response_format.image_size = imageSize();
+      const res = await gemini("interactions", body);
+      logUsage("image", body, res, text.length);
+      const found = (res.steps || []).filter(s => s.type === "model_output").flatMap(s => s.content || []).findLast(c => c.type === "image");
+      if (!found) throw new Error("画像が返りませんでした");
+      const blob = await contentBlob(found, "image");
+      files[name] = new File([blob], name + ".png", {type:blob.type});
+      base ||= {type:"image", mime_type:blob.type, data:found.data || await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result.split(",")[1]); fr.readAsDataURL(blob); })};
+    }
+  } catch (e) { toast("生成を中断しました: " + e.message); }
+  reelBusy = false;
+  if (P !== project) return;
+  /* what was paid for is kept even when a later pose failed */
+  if (files.neutral) try {
+    const {sprites, warnings} = await buildSprites(files, {});
+    await applySprites(sprites);
+    toast(warnings[0] || "キャラクター画像を取り込みました。各ポーズの顔と服が同じか確認してください");
+  } catch (e) {
+    for (const f of Object.values(files)) await addMediaFile(f, "image");
+    toast(e.message + "（生成した画像はアップロードに残しました）");
+  }
+  redrawReel();
+}
+
+/* ---- panel ---- */
+function redrawReel(){ if (panelName === "reel") { panelName = null; openPanel("reel"); } }
+function reelPanel(box){
+  const r = reelMeta(), blocked = !!window.claude?.use;
+  const full = (label, fn, o = {}) => h("button", {class:"full", ...o, onclick:fn}, label);
+  const note = t => h("p", {class:"empty"}, t);
+  const script = h("textarea", {rows:14, class:"full", "aria-label":"台本", value:r.script, oninput(){ r.script = script.value; }, onchange(){ commit(); }});
+  let status = "";
+  try { const data = reelData(), lines = narrationOf(data), have = lines.filter(n => r.lines[lineKey(n)]).length, sec = layoutReel(data, {lines:r.lines}).total; status = `${data.features.length}項目・約${sec.toFixed(0)}秒・音声 ${have}/${lines.length}行`; } catch (e) { status = e.message; }
+  const theme = h("input", {type:"text", class:"full", "aria-label":"題材", placeholder:"題材（例：朝の支度のコツ）", value:reelState.theme, oninput(){ reelState.theme = theme.value; }});
+  const draft = h("button", {class:"full", onclick:() => draftScript(theme.value.trim(), draft)}, "AIで台本を下書き");
+  const attach = h("input", {type:"checkbox", checked:reelState.attach, onchange(){ reelState.attach = attach.checked; }});
+  const color = (key, label) => { const e = h("input", {type:"color", "aria-label":label, value:r.character[key], onchange(){ r.character[key] = e.value; for (const it of P.items) if (it.type === "chara") it[key] = e.value; commit(); }}); return h("label", {}, label + " ", e, " "); };
+  const desc = h("textarea", {rows:2, class:"full", "aria-label":"キャラクターの説明", placeholder:"例：フェルトの若葉の精。丸い体、クリーム色の顔", value:r.character.desc || "", oninput(){ r.character.desc = desc.value; }});
+  const background = h("select", {class:"full", "aria-label":"切り抜き用の背景色"}, h("option", {value:"緑 #00FF00"}, "背景：緑（通常）"), h("option", {value:"ピンク紫 #FF00FF"}, "背景：ピンク紫（緑の服があるとき）"));
+  const voice = h("select", {class:"full", "aria-label":"声", onchange(){ r.voice = voice.value; }}, ["Kore","Puck","Charon","Orus"].map(v => h("option", {value:v}, "声：" + v)));
+  voice.value = r.voice;
+  const bgm = h("input", {type:"checkbox", checked:r.bgm, onchange(){ r.bgm = bgm.checked; if (!r.bgm) P.audios = P.audios.filter(a => !(a.reel && a.mediaId === r.bgmId)); commit(); if (r.bgm) rebuildReel(); }});
+  const credit = h("input", {type:"text", class:"full", "aria-label":"クレジット", placeholder:"例：VOICEVOX:春日部つむぎ", value:r.credit, onchange(){ r.credit = credit.value.trim(); commit(); }});
+  const open = (title, ...kids) => h("details", {open:title === "1. 台本"}, h("summary", {}, title), ...kids);
+  const guard = fn => () => { try { fn(); } catch (e) { toast(e.message); } };
+  const todoChars = () => { try { return pendingLines().reduce((a, n) => a + readingOf(n).length, 0); } catch { return 0; } };
+  box.append(note(status),
+    open("1. 台本",
+      script,
+      h("button", {class:"add", onclick:askRebuild}, "台本からリールを組み立てる"),
+      note("図解は " + Object.values(DIAGRAM_TYPES).slice(0, 10).join("・") + " から選びます。ナレは「字幕 => 読み」で読みを指定でき、| で字幕を改行します。"),
+      full("project.json を読み込む", async () => {
+        const [f] = await pickFiles(".json,application/json"); if (!f) return;
+        try { r.script = toScript(fromSkillProject(JSON.parse(await f.text()))); commit(); redrawReel(); toast("台本を読み込みました。図解は読み込めないので「図解」「ラベル」を指定してから組み立ててください"); } catch (e) { toast("読み込めません: " + e.message); }
+      }),
+      full("project.json を保存", guard(() => saveFile("project.json", new Blob([JSON.stringify(toSkillProject(reelData()), null, 1)], {type:"application/json"})))),
+      full("台本(script.md)を見る", guard(() => textDialog("台本", scriptNotes(), "script.md"))),
+      full("動画生成AI用のプロンプト", guard(() => textDialog("プロンプト", videoPrompt(), "prompt.txt"))),
+      blocked ? "" : h("div", {}, theme, usageBox(() => ({kind:"reel"})), draft)),
+    open("2. 参考動画（任意）",
+      note("動画ファイルの場面の切り替わりを、このブラウザ内で調べます。URLからの取得と音声の聞き取りはできません。"),
+      full("動画ファイルを選んで場面一覧を作る", async () => {
+        const [f] = await pickFiles("video/*"); if (!f) return;
+        toast("場面を調べています…");
+        try { reelState.ref = await analyzeVideo(f); redrawReel(); toast(`${reelState.ref.cuts.length}場面が見つかりました`); } catch (e) { toast(e.message); }
+      }),
+      reelState.ref ? h("div", {}, note(`全${reelState.ref.duration.toFixed(1)}秒・切り替わり：${reelState.ref.cuts.map(t => t.toFixed(1)).join(" / ")}秒`),
+        h("img", {src:reelState.ref.image, alt:"参考動画の場面一覧", style:"width:100%;max-height:none"}),
+        blocked ? "" : h("label", {class:"check"}, attach, " AIの下書きにこの一覧画像を添付（Googleに送信）")) : ""),
+    open("3. 案内役",
+      note(r.character.sprites ? "画像のキャラクターを使っています。" : "コードで描くオリジナルの「若葉の精」です。"),
+      h("div", {}, color("color", "体"), color("color2", "ふち")),
+      full("ポーズ画像を取り込む（neutral.png ほか）", importPoses),
+      r.character.sprites ? full("描いたキャラクターに戻す", () => applySprites(null)) : "",
+      note("緑かピンク紫一色の背景の画像を使うと、切り抜いて大きさをそろえます。"),
+      desc, background,
+      full("Gemini に貼るプロンプトを出す", () => textDialog("キャラクター用プロンプト", geminiPrompts(desc.value.trim() || "（素材感、顔、服、色）", background.value), "character_prompt.txt")),
+      blocked ? "" : h("div", {}, usageBox(() => ({kind:"image", count:5})), full("AIでポーズ画像5枚を生成", () => makePoses(desc.value.trim(), background.value), {disabled:reelBusy}))),
+    open("4. ナレーションと音",
+      full("音声ファイルを取り込む（行の順）", importNarration),
+      note("VOICEVOXなどで作った音声を、ファイル名の番号順で各行に割り当てます。"),
+      blocked ? note("claude.ai のこのページではAIの読み上げは使えません。") : h("div", {}, voice,
+        usageBox(() => ({kind:"voice", chars:todoChars()})),
+        full(reelBusy ? "生成中…" : "AIで未作成の行を読み上げる", makeNarration, {disabled:reelBusy})),
+      h("label", {class:"check"}, bgm, " オリジナルの穏やかなBGM"),
+      h("label", {}, "クレジット表記（投稿の本文に書く）", credit),
+      note("音声の利用条件は、使う声の規約を確認してください。")),
+    open("5. 書き出し",
+      full("カバー画像(PNG)を保存", reelCover),
+      full("動画を書き出す", exportVideo),
+      note("動画は再生時間と同じだけかかります。形式はブラウザによりMP4かWebMです。書き出し前に一度通して再生し、音と読みを確認してください。")),
+    blocked ? "" : h("details", {id:"reelKey"}, h("summary", {}, "接続の設定（AIを使う場合）"), connectBox()));
+}
+
 /* ---------- wiring ---------- */
 $("homeRail").append(
   railButton("plus", "作成", () => create(blank("reel"))),
@@ -2525,9 +3424,10 @@ $("homeRail").append(
   railButton("tpl", "テンプレート", () => { homeTab = "tpl"; drawHome(); }),
   railButton("spark", "AI生成", () => { homeTab = "lab"; drawHome(); $("homeMain").scrollTo({top:0}); }),
   railButton("ad", "広告作成", () => { homeTab = "ads"; drawHome(); $("homeMain").scrollTo({top:0}); }),
+  railButton("reel", "キャラリール", newReel),
   railButton("apps", "アプリ", () => { homeTab = "apps"; drawHome(); $("homeMain").scrollTo({top:0}); }),
   railButton("trash", "ゴミ箱", trashDialog));
-for (const [k, icon, label] of [["tpl","tpl","テンプレート"],["shape","shape","素材"],["text","text","テキスト"],["brand","brand","ブランド"],["up","upload","アップロード"],["tool","tool","ツール"],["proj","folder","プロジェクト"],["apps","apps","アプリ"]]) {
+for (const [k, icon, label] of [["tpl","tpl","テンプレート"],["reel","reel","キャラリール"],["shape","shape","素材"],["text","text","テキスト"],["brand","brand","ブランド"],["up","upload","アップロード"],["tool","tool","ツール"],["proj","folder","プロジェクト"],["apps","apps","アプリ"]]) {
   const b = railButton(icon, label, () => openPanel(k)); b.dataset.k = k; $("editRail").append(b);
 }
 {
