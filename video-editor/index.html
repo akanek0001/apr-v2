@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ミニスタジオ</title>
-<meta name="claude:search" content="ブラウザだけで動く動画・画像の編集アプリです。テンプレートを選び、文字や図形、写真、動画、音声をタイムラインに並べて、動画やPNG画像として書き出せます。背景透過や書式コピーなどの編集と、ファイルを直接開いた場合は自分のAPIキーを使うAI素材生成にも対応します。ホーム画面と編集画面があるシンプルな動画エディタです。">
+<meta name="claude:search" content="ブラウザだけで動く動画・画像の編集アプリです。テンプレートを選び、文字や図形、写真、動画、音声をタイムラインに並べて、動画やPNG画像として書き出せます。背景透過や書式コピー、バージョン履歴などの編集機能と、ファイルを直接開いた場合に自分のAPIキーで画像・動画・音源を作る生成ラボもあります。ホーム画面と編集画面があるシンプルな動画エディタです。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--ink:#17202e;--sub:#667085;--line:#e4e7ee;--bg:#f4f5f8;--card:#fff;--ac:#0f766e;--ac2:#4338ca;--soft:#e6f4f2}
@@ -31,6 +31,31 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .pills{display:flex;gap:10px;justify-content:center;margin-bottom:20px}
 .pills button{border-radius:99px;padding:8px 22px}
 #search{width:min(760px,100%);font-size:16px;padding:16px 20px;border-radius:14px;box-shadow:0 6px 24px #4338ca14}
+#labSec{margin:0 -28px}
+.labtabs{display:flex;gap:6px;padding:10px 20px;background:linear-gradient(120deg,#d6f5ef,#eef0ff 55%,#e5dcff)}
+.labtabs button{border:0;background:none;font-weight:700;white-space:nowrap}
+.labtabs{overflow-x:auto}
+.labbox input[type=password]{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.labtabs button.on{background:#fff}
+.labhero{padding:36px 20px 44px;text-align:center;background:linear-gradient(#e9f1fb,#f4f5f8)}
+.labhero h1{font-size:clamp(24px,4.4vw,48px);font-weight:500;margin:0 0 28px}
+.labhero h1 em{font-style:normal;background:linear-gradient(90deg,var(--ac),#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.labbox{max-width:860px;margin:auto;background:#fff;border-radius:28px;padding:18px;box-shadow:0 10px 36px #4338ca2a;text-align:left}
+.labbox textarea{width:100%;border:0;resize:vertical;font-size:16px;outline:none}
+.labrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.labrow .seg{display:flex;background:var(--bg);border-radius:12px;padding:3px}
+.labrow .seg button{border:0;background:none}
+.labrow .seg button.on{background:#fff;box-shadow:0 1px 6px #0002}
+.labrow .sp{flex:1}
+.labrow input[type=text]{min-width:0;width:230px}
+.labrow .go{border-radius:50%;width:44px;height:44px;background:var(--ac2);color:#fff;border-color:var(--ac2)}
+.labbox .ref{display:inline-flex;gap:6px;align-items:center}
+.labbox .ref img{height:44px;border-radius:6px}
+.labbody{padding:0 28px}
+.presets{display:flex;gap:16px;overflow-x:auto;padding-bottom:8px}
+.presets button{flex:none;width:200px;border:0;background:none;padding:0;text-align:left;font-weight:700}
+.presets i{display:flex;align-items:center;justify-content:center;height:250px;border-radius:14px;font-style:normal;font-size:72px;margin-bottom:8px}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .shortcuts{display:flex;gap:18px;overflow-x:auto;padding:22px 0;justify-content:safe center}
 .shortcuts button{border:0;background:none;flex:none;width:104px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px}
 .shape-ic{height:64px;display:flex;align-items:center;justify-content:center}
@@ -87,6 +112,26 @@ h2{font-size:20px;margin:22px 0 12px}
 #props textarea{width:200px;height:34px;resize:none}
 #stageWrap{overflow:hidden;flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;padding:14px;position:relative}
 #stageBox{position:relative;box-shadow:0 8px 30px #0002;background:#000}
+#menu{position:fixed;z-index:40;width:320px;max-width:calc(100% - 16px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px #0003;padding:8px}
+#menu header{padding:4px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+#menu header input{width:100%;font-weight:700}
+#menu header small{color:var(--sub);display:block;margin-top:4px}
+#menu button{display:flex;width:100%;justify-content:space-between;gap:8px;border:0;border-radius:8px;padding:8px;text-align:left;background:none}
+#menu button:hover:not(:disabled){background:var(--bg)}
+#menu button small{color:var(--sub)}
+#menu .sub{padding-left:16px}
+#menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+#guides,#rulers{position:absolute;inset:0;pointer-events:none;z-index:4}
+#guides{background:linear-gradient(90deg,transparent calc(33.333% - 1px),#22d3ee99 33.333%,transparent calc(33.333% + 1px),transparent calc(50% - 1px),#f472b6 50%,transparent calc(50% + 1px),transparent calc(66.666% - 1px),#22d3ee99 66.666%,transparent calc(66.666% + 1px)),linear-gradient(transparent calc(33.333% - 1px),#22d3ee99 33.333%,transparent calc(33.333% + 1px),transparent calc(50% - 1px),#f472b6 50%,transparent calc(50% + 1px),transparent calc(66.666% - 1px),#22d3ee99 66.666%,transparent calc(66.666% + 1px))}
+#rulers i{position:absolute;font:normal 9px/1 sans-serif;color:#111;background:#ffffffd0;white-space:nowrap}
+#rulers i.x{top:0;height:12px;border-left:1px solid #111;padding:1px 2px}
+#rulers i.y{left:0;border-top:1px solid #111;padding:1px 2px}
+#closePreview{position:fixed;top:12px;right:12px;z-index:45}
+#editor.preview>#top,#editor.preview #editRail,#editor.preview #panel,#editor.preview #props,#editor.preview #timeline,#editor.preview #bottom,#editor.preview #float,#editor.preview #selbox,#editor.preview #guides,#editor.preview #rulers{display:none}
+body.big{font-size:17px}
+body.hc{--sub:#1d2433;--line:#6b7280;--ac:#065f55;--ac2:#312e81}
+#printImg{display:none}
+@media print{body.printing>*{display:none!important}body.printing>#printImg{display:block!important;max-width:100%;max-height:100vh;margin:auto}}
 #stage{display:block;width:100%;height:100%;touch-action:none}
 #stageBox.drawing #stage{cursor:crosshair}
 #stageBox.painting #stage{cursor:copy}
@@ -136,13 +181,14 @@ progress{width:100%}
 <div id="home">
   <nav class="rail" id="homeRail"></nav>
   <main id="homeMain">
+    <section id="labSec" hidden></section>
     <div class="hero">
       <h1>さあ、何をつくりましょう？</h1>
       <div class="pills"><button id="tabHome" class="on">ホーム</button><button id="tabTpl">テンプレート</button></div>
       <input type="search" id="search" placeholder="プロジェクトとテンプレートを検索" aria-label="検索">
     </div>
     <div class="shortcuts" id="shortcuts"></div>
-    <section id="recentSec"><h2>最近開いた項目</h2><div class="grid" id="recent"></div></section>
+    <section id="recentSec"><h2>最近開いた項目</h2><div class="pills" id="filters"></div><div class="grid" id="recent"></div></section>
     <section id="tplSec"><h2>テンプレート</h2><div class="grid" id="tplGrid"></div></section>
   </main>
 </div>
@@ -150,13 +196,15 @@ progress{width:100%}
 <div id="editor" hidden>
   <header id="top">
     <button id="goHome" title="ホームへ">ホーム</button>
-    <button id="fileBtn">ファイル</button>
+    <button id="fileBtn" aria-haspopup="true">ファイル</button>
+    <button id="resizeBtn">リサイズ</button>
     <button id="modeBtn">編集モード</button>
     <button id="undo" title="元に戻す">↶</button>
     <button id="redo" title="やり直す">↷</button>
     <span class="sp"></span>
     <input type="text" id="pname" aria-label="プロジェクト名">
     <button id="memoBtn">メモ</button>
+    <button id="previewBtn">プレビュー</button>
     <button id="exportBtn">書き出し</button>
   </header>
   <div id="work">
@@ -164,7 +212,7 @@ progress{width:100%}
     <aside id="panel" hidden></aside>
     <div id="center">
       <div id="props"></div>
-      <div id="stageWrap"><div id="float" hidden></div><div id="stageBox"><canvas id="stage"></canvas><div id="selbox" hidden></div></div></div>
+      <div id="stageWrap"><div id="float" hidden></div><div id="stageBox"><canvas id="stage"></canvas><div id="selbox" hidden></div><div id="guides" hidden></div><div id="rulers" hidden></div></div></div>
       <div id="transport">
         <button id="loop" title="繰り返し再生">繰り返し</button>
         <span id="tNow">0:00</span>
@@ -211,6 +259,8 @@ const ICONS = {
   shape:'<circle cx="7" cy="7" r="3.5"/><path d="M14 4h6v6h-6zM7 14l4 7H3zM15 15l5 5M20 15l-5 5"/>',
   text:'<path d="M5 6h14M12 6v13"/>', upload:'<path d="M7 18a4 4 0 010-8 6 6 0 0111-1 4.5 4.5 0 01-1 9M12 19v-8M9 14l3-3 3 3"/>',
   brand:'<path d="M4 8h16v12H4zM7 8l1-4h8l1 4M9 14a3 3 0 016 0"/>',
+  trash:'<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',
+  spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.5 18.5h5"/>',
   apps:'<path d="M4 4h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM17 4v6M14 7h6"/>',
   tool:'<path d="M4 20l4-1L19 8l-3-3L5 16zM13 20h7"/>'
 };
@@ -305,11 +355,11 @@ async function loadMedia(id){
   media.set(id, m);
   return m;
 }
-async function addMediaFile(file, kind){
+async function addMediaFile(file, kind, extra){
   kind ||= file.type.split("/")[0];
   if (!["image","video","audio"].includes(kind)) throw new Error("画像・動画・音声のファイルを選んでください");
   const id = uid();
-  await store("media", "put", {id, kind, name:file.name || "素材", blob:file});
+  await store("media", "put", {id, kind, name:file.name || "素材", blob:file, ...extra});
   return loadMedia(id);
 }
 function pickFiles(accept){
@@ -558,6 +608,7 @@ async function save(){
   const c = h("canvas", {width:Math.round(240 * P.w / Math.max(P.w, P.h)), height:Math.round(240 * P.h / Math.max(P.w, P.h))});
   paint(c.getContext("2d"), P, Math.min(1, total(P) - .01), c.width, c.height, false);
   P.thumb = c.toDataURL("image/jpeg", .8); P.updated = Date.now();
+  keepVersion();
   try { await store("projects", "put", P); } catch { toast("保存できませんでした。ブラウザの保存容量を確認してください。"); }
 }
 function history(from, to){
@@ -708,7 +759,7 @@ function refresh(){
   if (!P) return;
   $("pname").value = P.name; $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
   T = clamp(T, 0, total(P) - .001);
-  drawTimeline(); drawProps(); drawFloat(); fitStage(); syncVideos();
+  drawTimeline(); drawProps(); drawFloat(); drawRulers(); fitStage(); syncVideos();
 }
 
 /* ---------- timeline ---------- */
@@ -1203,15 +1254,19 @@ function selectedImage(){
   const o = find();
   return o && o.type === "image" && o.mediaId ? media.get(o.mediaId) : null;
 }
-function aiRequest(type, prompt){
+function aiRequest(type, prompt, ref){
   const body = {model:(aiForm.model[type] || AI_TYPES[type].model).trim(), input:prompt, response_format:{type:AI_TYPES[type].media}};
   if (type === "image") body.response_format.aspect_ratio = aiForm.aspect.image;
   if (type === "video") body.response_format.aspect_ratio = aiForm.aspect.video;
   if (type === "voice") body.generation_config = {speech_config:[{voice:aiForm.voice}]};
-  if ((type === "image" || type === "video") && aiForm.useImage) {
-    const m = selectedImage();
-    if (!m) throw new Error("もとにする画像を選んでください");
-    body.input = [{type:"text", text:prompt}, imagePart(m)];
+  if (type === "image" || type === "video") {
+    let part = ref;
+    if (!part && aiForm.useImage && P) {
+      const m = selectedImage();
+      if (!m) throw new Error("もとにする画像を選んでください");
+      part = imagePart(m);
+    }
+    if (part) body.input = [{type:"text", text:prompt}, part];
   }
   return body;
 }
@@ -1235,7 +1290,7 @@ async function runAiJob(job, body){
     if (!found) throw new Error(parts.filter(c => c.type === "text").map(c => c.text).join(" ").slice(0, 200) || "生成できませんでした（状態: " + (res.status || "不明") + "）");
     const blob = await contentBlob(found, kind);
     const ext = blob.type.includes("mpeg") || blob.type.includes("mp3") ? "mp3" : blob.type.split("/")[1] || "bin";
-    const m = await addMediaFile(new File([blob], `${AI_TYPES[job.type].label} ${job.prompt.slice(0, 16)}.${ext}`, {type:blob.type}), kind);
+    const m = await addMediaFile(new File([blob], `${AI_TYPES[job.type].label} ${job.prompt.slice(0, 16)}.${ext}`, {type:blob.type}), kind, {ai:job.type, prompt:job.prompt, at:Date.now()});
     Object.assign(job, {status:"done", mediaId:m.id});
     toast(AI_TYPES[job.type].label + "ができました");
   } catch (e) {
@@ -1245,12 +1300,12 @@ async function runAiJob(job, body){
   drawAiJobs();
 }
 let aiPollMs = 5000;
-function startAi(){
+function startAi(ref){
   const type = aiForm.type, prompt = (aiForm.prompt[type] || "").trim();
   if (!aiKey) return toast("APIキーを入力してください");
   if (!prompt) return toast("内容を入力してください");
   let body;
-  try { body = aiRequest(type, prompt); } catch (e) { return toast(e.message); }
+  try { body = aiRequest(type, prompt, ref); } catch (e) { return toast(e.message); }
   const job = {id:uid(), type, prompt, status:"running"};
   aiJobs.unshift(job); drawAiJobs();
   runAiJob(job, body);
@@ -1270,18 +1325,33 @@ function placeAi(job, how){
   sel = {list:"audios", id:P.audios.at(-1).id}; commit();
   if (m.duration > total(P) - start) toast("ページが短いため、音声の途中で終わります");
 }
+/* start a new design around a generated file, from the lab where nothing is open */
+async function useInNewDesign(m){
+  const w = m.el?.videoWidth || m.el?.naturalWidth, hh = m.el?.videoHeight || m.el?.naturalHeight;
+  const d = blank(!w ? "reel" : w > hh * 1.2 ? "wide" : hh > w * 1.2 ? "story" : "post");
+  if (m.kind === "audio") {
+    d.clips[0].dur = clamp(round(m.duration), 3, 600);
+    d.audios.push({id:uid(), mediaId:m.id, start:0, dur:round(Math.min(m.duration, d.clips[0].dur)), offset:0, volume:1, fade:0});
+  } else d.clips = [newClip({type:m.kind, mediaId:m.id, fit:"contain", dur:m.kind === "video" ? round(m.duration) : 5})];
+  await create(d);
+}
+function resultCard(job){
+  const m = job.mediaId && media.get(job.mediaId);
+  const box = h("div", {class:"job"}, h("b", {}, AI_TYPES[job.type].label), h("small", {}, job.prompt.slice(0, 60)));
+  if (job.status === "running") box.append(h("p", {class:"empty"}, "生成中…（動画は数分かかることがあります）"));
+  else if (job.status === "error" || !m) box.append(h("p", {class:"err"}, job.error || "読み込めません"));
+  else {
+    box.append(m.kind === "image" ? h("img", {src:m.url, alt:job.prompt}) : m.kind === "video" ? h("video", {src:m.url, controls:true, playsInline:true}) : h("audio", {src:m.url, controls:true}));
+    const b = (label, fn) => h("button", {onclick:fn}, label);
+    const row = !P ? [b("新しいデザインで使う", () => useInNewDesign(m)), b("保存", async () => { const rec = await store("media", "get", m.id); saveFile(rec.name.replace(/[\\/:*?"<>|]/g, "_"), rec.blob); })]
+      : m.kind === "image" ? [b("重ねる", () => placeAi(job, "over")), b("新しいページ", () => placeAi(job, "page"))]
+      : m.kind === "video" ? [b("新しいページ", () => placeAi(job, "page"))] : [b("タイムラインに追加", () => placeAi(job, "audio"))];
+    box.append(h("div", {class:"row2"}, row));
+  }
+  return box;
+}
 function drawAiJobs(){
-  const out = $("aiJobs"); if (!out) return;
-  out.replaceChildren(...aiJobs.map(job => {
-    const m = job.mediaId && media.get(job.mediaId);
-    const box = h("div", {class:"job"}, h("b", {}, AI_TYPES[job.type].label), h("small", {}, job.prompt.slice(0, 60)));
-    if (job.status === "running") box.append(h("p", {class:"empty"}, "生成中…（動画は数分かかることがあります）"));
-    else if (job.status === "error") box.append(h("p", {class:"err"}, job.error));
-    else if (m.kind === "image") box.append(h("img", {src:m.url, alt:job.prompt}), h("div", {class:"row2"}, h("button", {onclick:() => placeAi(job, "over")}, "重ねる"), h("button", {onclick:() => placeAi(job, "page")}, "新しいページ")));
-    else if (m.kind === "video") box.append(h("video", {src:m.url, controls:true, playsInline:true}), h("div", {class:"row2"}, h("button", {onclick:() => placeAi(job, "page")}, "新しいページ")));
-    else box.append(h("audio", {src:m.url, controls:true}), h("div", {class:"row2"}, h("button", {onclick:() => placeAi(job, "audio")}, "タイムラインに追加")));
-    return box;
-  }));
+  for (const out of document.querySelectorAll(".aiJobs")) out.replaceChildren(...aiJobs.map(resultCard));
 }
 function aiPanel(box){
   box.append(h("h3", {}, "AI生成（素材づくり）"));
@@ -1289,7 +1359,7 @@ function aiPanel(box){
     box.append(h("p", {class:"empty"}, "claude.ai のこのページは外部と通信できないため、AI生成は使えません。HTMLファイル（video-editor/index.html）をダウンロードしてブラウザで開くと使えます。"));
     return;
   }
-  const form = h("div"); box.append(form, h("div", {id:"aiJobs"}));
+  const form = h("div"); box.append(form, h("div", {class:"aiJobs", id:"aiJobs"}));
   const draw = () => {
     const type = aiForm.type, T_ = AI_TYPES[type];
     aiForm.aspect.image ||= {reel:"9:16", short:"9:16", story:"9:16", post:"1:1", wide:"16:9", card:"16:9", portrait:"4:5"}[P.kind] || "1:1";
@@ -1313,7 +1383,7 @@ function aiPanel(box){
       type === "video" ? select("比率", aiForm.aspect.video, ["9:16","16:9"], v => aiForm.aspect.video = v) : "",
       type === "voice" ? voice : "",
       type === "image" || type === "video" ? h("label", {class:"check"}, use, type === "video" ? " 選択中の画像を動かす" : " 選択中の画像をもとに編集") : "",
-      h("button", {class:"add", onclick:startAi}, "生成する"),
+      h("button", {class:"add", onclick:() => startAi()}, "生成する"),
       h("p", {class:"empty"}, "入力した内容（と選んだ画像）はGoogleに送信されます。利用料金があなたのAPIキーに請求されることがあります。"),
       h("details", {open:!aiKey}, h("summary", {}, "接続の設定"),
         key, h("label", {class:"check"}, keep, " このブラウザにキーを保存する"),
@@ -1383,7 +1453,7 @@ async function brandPanel(box){
   const list = h("div"); box.append(list,
     full("今のデザインをブランドテンプレートにする", async () => {
       await save();
-      await store("projects", "put", {...structuredClone(P), id:uid(), isTemplate:true, kit:k.id, updated:Date.now()});
+      await store("projects", "put", freshCopy(P, {isTemplate:true, kit:k.id}));
       toast("ブランドテンプレートに追加しました"); redrawBrand();
     }));
   for (const id of k.logos) {
@@ -1453,7 +1523,7 @@ function templateCard(t){
   still();
   let anim = 0;
   return h("button", {title:t.name, onclick:() => applyTemplate(t),
-    onpointerenter(){ const begin = performance.now(); const step = () => { if (!cv.isConnected) return; paint(g, p, ((performance.now() - begin) / 1000) % total(p), cv.width, cv.height); anim = requestAnimationFrame(step); }; step(); },
+    onpointerenter(){ if (settings.calm) return; const begin = performance.now(); const step = () => { if (!cv.isConnected) return; paint(g, p, ((performance.now() - begin) / 1000) % total(p), cv.width, cv.height); anim = requestAnimationFrame(step); }; step(); },
     onpointerleave(){ cancelAnimationFrame(anim); still(); }}, cv, h("span", {}, t.name));
 }
 function templatePanel(box){
@@ -1554,10 +1624,10 @@ async function openPanel(name){
     title("ツール");
     toolPanel(box);
     title("サイズ変更");
-    for (const [k, [label, w, hh]] of Object.entries(FORMATS)) full(`${label} ${w}×${hh}`, () => { Object.assign(P, {kind:k, w, h:hh}); commit(); });
+    for (const [k, [label, w, hh]] of Object.entries(FORMATS)) full(`${label} ${w}×${hh}`, () => { if (!viewOnly) resizeDesign(k, w, hh); });
   } else {
     title("プロジェクト");
-    const all = (await store("projects", "getAll")).filter(p => !p.isTemplate).sort((a, b) => b.updated - a.updated);
+    const all = (await store("projects", "getAll")).filter(p => !p.isTemplate && !p.trashed).sort((a, b) => b.updated - a.updated);
     if (panelName !== "proj") return;
     for (const p of all) full(p.name, async () => { await save(); openProject(p.id); });
   }
@@ -1621,20 +1691,110 @@ async function openProject(id, fresh){
   if (!p) return showHome();
   const ids = new Set([...p.clips, ...p.items, ...p.audios].flatMap(x => [x.mediaId, x.orig]).filter(Boolean));
   for (const m of ids) { try { await loadMedia(m); } catch { toast("読み込めない素材があります"); } }
-  tool = null; $("stageBox").classList.remove("drawing"); P = p; T = Math.min(.6, total(P) - .001); sel = null; undoStack = []; redoStack = []; lastSnap = snap(); viewOnly = false;
+  tool = null; $("stageBox").classList.remove("drawing"); P = p; T = Math.min(.6, total(P) - .001); sel = null; undoStack = []; redoStack = []; lastSnap = snap(); viewOnly = false; closeMenu(); keepVersion(true);
   $("modeBtn").textContent = "編集モード";
   $("home").hidden = true; $("editor").hidden = false;
   if (panelName) openPanel(panelName);
   refresh(); save();
 }
 const create = p => openProject(p.id, p);
+let homeFilter = "all";
 let homeTab = "home";
 function ago(t){ const m = (Date.now() - t) / 60000; return m < 1 ? "たった今" : m < 60 ? Math.floor(m) + "分前" : m < 1440 ? Math.floor(m / 60) + "時間前" : Math.floor(m / 1440) + "日前"; }
+/* ---------- generation lab ---------- */
+const PRESETS = [
+  {name:"商品を引き立てる動画", type:"video", aspect:"9:16", icon:"⌚", colors:["#365314","#a3b18a"], prompt:"〔商品名〕を主役にした短い動画。ゆっくり回り込むカメラ、やわらかいスタジオ照明、背景は落ち着いた単色。"},
+  {name:"3D用の参照画像", type:"image", aspect:"1:1", icon:"🧊", colors:["#e2e8f0","#bae6fd"], prompt:"〔キャラクターや物の説明〕を、正面・側面・背面・斜めの4方向から並べた参照シート。白背景、均一な照明、どの向きも同じデザイン。"},
+  {name:"クリエイター風の紹介動画", type:"video", aspect:"9:16", icon:"🤳", colors:["#581c87","#c084fc"], prompt:"スマホで撮ったような雰囲気で、架空の人物が〔商品名〕を紹介する短い動画。自然光、手持ちカメラ。"},
+  {name:"ブランドモックアップ", type:"image", aspect:"4:5", icon:"🏙️", colors:["#0369a1","#f472b6"], prompt:"街角の屋外広告に〔ブランド名〕のポスターが掲示されているモックアップ写真。昼の自然光、写実的。"},
+  {name:"商品の使用シーン動画", type:"video", aspect:"16:9", icon:"🍚", colors:["#9a3412","#fed7aa"], prompt:"キッチンで〔商品名〕を実際に使っている手元の動画。自然な動き、明るい室内。"},
+  {name:"同じキャラで画像生成", type:"image", aspect:"1:1", icon:"🧑‍🎨", colors:["#1e293b","#94a3b8"], needsRef:true, prompt:"添付の画像と同じキャラクターを保ったまま、〔別の場面〕にいる様子を描いてください。"},
+  {name:"開封動画", type:"video", aspect:"9:16", icon:"📦", colors:["#1e3a8a","#fb923c"], prompt:"机の上で〔商品名〕の箱を開ける手元の動画。真上からの視点、明るい照明。"}
+];
+const lab = {tab:"make", ref:null};
+function applyPreset(x){
+  Object.assign(aiForm, {type:x.type}); aiForm.prompt[x.type] = x.prompt; aiForm.aspect[x.type] = x.aspect;
+  lab.tab = "make"; drawLab();
+  if (x.needsRef && !lab.ref) toast("左下の「＋」で、もとになる画像を添付してください");
+  $("homeMain").scrollTo({top:0, behavior:"smooth"});
+}
+const presetCards = () => h("div", {class:"presets"}, PRESETS.map(x => {
+  const art = h("i", {}, x.icon); art.style.background = `linear-gradient(160deg, ${x.colors[0]}, ${x.colors[1]})`;
+  return h("button", {onclick:() => applyPreset(x)}, art, x.name);
+}));
+function labSend(){
+  if (window.claude?.use) return toast("claude.ai のこのページではAI生成を使えません。HTMLファイルをダウンロードして開いてください");
+  const prompt = aiForm.prompt[aiForm.type] || "";
+  if (/〔.*?〕/.test(prompt)) return toast("〔 〕の部分を書き換えてください");
+  if (!aiKey) { lab.showKey = true; drawLab(); return toast("下の欄にAPIキーを入力してください"); }
+  startAi(aiForm.type === "image" || aiForm.type === "video" ? lab.ref?.part : null);
+}
+function labComposer(){
+  const type = aiForm.type, T_ = AI_TYPES[type], audioType = type === "voice" || type === "music";
+  aiForm.aspect.image ||= "1:1"; aiForm.aspect.video ||= "9:16";
+  const prompt = h("textarea", {rows:3, "aria-label":"作りたいもの", placeholder:{image:"作りたい画像を説明してください…", video:"作りたい動画を説明してください…", music:"作りたい音楽を説明してください…", voice:"読み上げる文章を入力してください…"}[type], value:aiForm.prompt[type] || "", oninput(){ aiForm.prompt[type] = prompt.value; }});
+  const seg = (label, k, on) => h("button", {class:on ? "on" : "", onclick(){ aiForm.type = k; drawLab(); }}, label);
+  const pick = (label, value, options, set) => { const e = h("select", {"aria-label":label, onchange(){ set(e.value); }}, options.map(o => h("option", {value:o}, o))); e.value = value; return e; };
+  const model = h("input", {type:"text", "aria-label":"モデル", value:aiForm.model[type] || T_.model, onchange(){ aiForm.model[type] = model.value; }});
+  const attach = h("button", {title:"もとになる画像を添付", "aria-label":"もとになる画像を添付", async onclick(){
+    const [f] = await pickFiles("image/*"); if (!f) return;
+    const img = new Image(), url = URL.createObjectURL(f);
+    try { const p = once(img, "load"); img.src = url; await p; lab.ref = {url, part:imagePart({el:img})}; drawLab(); } catch (e) { toast(e.message); }
+  }}, "＋");
+  const box = h("div", {class:"labbox"}, prompt,
+    h("div", {class:"labrow"},
+      h("div", {class:"seg"}, seg("画像", "image", type === "image"), seg("動画", "video", type === "video"), seg("音源", audioType ? type : "music", audioType)),
+      audioType ? h("div", {class:"seg"}, seg("音楽", "music", type === "music"), seg("ナレーション", "voice", type === "voice")) : attach,
+      !audioType && lab.ref ? h("span", {class:"ref"}, h("img", {src:lab.ref.url, alt:"添付画像"}), h("button", {title:"添付を外す", onclick(){ lab.ref = null; drawLab(); }}, "×")) : "",
+      type === "image" ? pick("比率", aiForm.aspect.image, ["1:1","9:16","4:5","16:9","3:4","4:3"], v => aiForm.aspect.image = v) : "",
+      type === "video" ? pick("比率", aiForm.aspect.video, ["9:16","16:9"], v => aiForm.aspect.video = v) : "",
+      type === "voice" ? pick("声", aiForm.voice, ["Kore","Puck","Charon","Orus"], v => aiForm.voice = v) : "",
+      h("span", {class:"sp"}), model, h("button", {class:"go", title:"生成する", "aria-label":"生成する", onclick:labSend}, "→")));
+  if (window.claude?.use) box.append(h("p", {class:"empty"}, "claude.ai のこのページは外部と通信できないため、生成はできません。HTMLファイルをダウンロードしてブラウザで開くと使えます。"));
+  else {
+    const key = h("input", {type:"password", "aria-label":"APIキー", autocomplete:"off", placeholder:"Gemini APIキー", value:aiKey, oninput(){ aiKey = key.value.trim(); remember(); }});
+    const keep = h("input", {type:"checkbox", checked:(() => { try { return !!localStorage.getItem("ms-gemini-key"); } catch { return false; } })(), onchange(){ remember(); }});
+    const remember = () => { try { keep.checked && aiKey ? localStorage.setItem("ms-gemini-key", aiKey) : localStorage.removeItem("ms-gemini-key"); } catch { toast("キーを保存できませんでした"); } };
+    box.append(h("details", {open:lab.showKey || !aiKey}, h("summary", {}, "接続の設定"), key, " ", h("label", {}, keep, " このブラウザに保存"), " ",
+      h("a", {href:"https://aistudio.google.com/apikey", target:"_blank", rel:"noopener"}, "APIキーを取得"),
+      h("p", {class:"empty"}, "入力した内容と添付画像はGoogleに送信されます。利用料金があなたのAPIキーに請求されることがあります。")));
+  }
+  return box;
+}
+async function drawLab(){
+  const root = $("labSec");
+  const tab = (k, label) => h("button", {class:lab.tab === k ? "on" : "", onclick(){ lab.tab = k; drawLab(); }}, label);
+  const head = h("div", {class:"labtabs"}, tab("make", "✨ 生成ラボ"), tab("presets", "プリセット"), tab("library", "ライブラリー"));
+  if (lab.tab === "make") {
+    root.replaceChildren(head,
+      h("div", {class:"labhero"}, h("h1", {}, "思いついたものを、", h("em", {}, "かたちにしよう")), labComposer()),
+      h("div", {class:"labbody"}, h("div", {class:"results aiJobs"}), h("h2", {}, "プリセットから始めよう"), h("p", {class:"empty"}, "選ぶと、種類・比率・指示文が入ります。〔 〕の部分は書き換えてください。"), presetCards()));
+    drawAiJobs();
+  } else if (lab.tab === "presets") {
+    root.replaceChildren(head, h("div", {class:"labbody"}, h("h2", {}, "すべてのプリセット"), presetCards()));
+  } else {
+    const grid = h("div", {class:"results"});
+    root.replaceChildren(head, h("div", {class:"labbody"}, h("h2", {}, "ライブラリー"), grid));
+    const recs = (await store("media", "getAll")).filter(r => r.ai).sort((a, b) => b.at - a.at);
+    for (const r of recs) await loadMedia(r.id).catch(() => null);
+    if (lab.tab !== "library") return;
+    grid.replaceChildren(...(recs.length ? recs.map(r => resultCard({type:r.ai, prompt:r.prompt || r.name, status:"done", mediaId:r.id})) : [h("p", {class:"empty"}, "生成した素材はここに並びます。")]));
+  }
+}
+
 async function drawHome(){
   const q = $("search").value.trim().toLowerCase();
   $("tabHome").classList.toggle("on", homeTab === "home"); $("tabTpl").classList.toggle("on", homeTab === "tpl");
-  $("recentSec").hidden = homeTab === "tpl";
-  const all = (await store("projects", "getAll")).filter(p => !p.isTemplate).sort((a, b) => b.updated - a.updated).filter(p => p.name.toLowerCase().includes(q));
+  const inLab = homeTab === "lab";
+  $("labSec").hidden = !inLab;
+  for (const e of [document.querySelector("#homeMain .hero"), $("shortcuts"), $("tplSec")]) e.hidden = inLab;
+  $("recentSec").hidden = homeTab !== "home";
+  if (inLab) return drawLab();
+  const all = (await store("projects", "getAll")).filter(p => !p.isTemplate && !p.trashed).sort((a, b) => b.updated - a.updated);
+  const folders = [...new Set(all.map(p => p.folder).filter(Boolean))];
+  if (homeFilter !== "all" && homeFilter !== "fav" && !folders.includes(homeFilter.slice(2))) homeFilter = "all";
+  $("filters").replaceChildren(...[["all","すべて"], ["fav","★ お気に入り"], ...folders.map(f => ["f:" + f, "📁 " + f])].map(([k, t]) => h("button", {class:homeFilter === k ? "on" : "", onclick(){ homeFilter = k; drawHome(); }}, t)));
+  const shown = all.filter(p => p.name.toLowerCase().includes(q) && (homeFilter === "all" || (homeFilter === "fav" ? p.fav : p.folder === homeFilter.slice(2))));
   const tg = $("tplGrid"); tg.replaceChildren();
   for (const t of TEMPLATES.filter(t => (t.name + FORMATS[t.kind][0]).toLowerCase().includes(q))) {
     const p = fromTemplate(t), c = h("canvas", {width:Math.round(190 * p.w / Math.max(p.w, p.h) * 2), height:Math.round(190 * p.h / Math.max(p.w, p.h) * 2)});
@@ -1643,41 +1803,211 @@ async function drawHome(){
     tg.append(h("div", {class:"pcard"}, h("button", {class:"thumb", onclick:() => create(fromTemplate(t))}, c), h("b", {}, t.name), h("div", {class:"meta"}, FORMATS[t.kind][0])));
   }
   const g = $("recent"); g.replaceChildren();
-  if (!all.length) g.append(h("p", {class:"empty"}, q ? "一致するプロジェクトはありません。" : "まだありません。上の形式か、テンプレートから作成してください。"));
-  for (const p of all) g.append(h("div", {class:"pcard"},
+  if (!shown.length) g.append(h("p", {class:"empty"}, q ? "一致するプロジェクトはありません。" : "まだありません。上の形式か、テンプレートから作成してください。"));
+  for (const p of shown) g.append(h("div", {class:"pcard"},
     h("button", {class:"thumb", onclick:() => openProject(p.id)}, p.thumb ? h("img", {src:p.thumb, alt:""}) : "プレビューなし"),
-    h("b", {title:p.name}, p.name),
+    h("b", {title:p.name}, (p.fav ? "★ " : "") + p.name),
     h("div", {class:"meta"}, h("span", {}, `${FORMATS[p.kind]?.[0] || "デザイン"}・${ago(p.updated)}に編集`), h("span", {},
-      h("button", {onclick:async () => { await store("projects", "put", {...p, id:uid(), name:p.name + " のコピー", updated:Date.now()}); drawHome(); }}, "複製"), " ",
-      h("button", {onclick:() => modal("削除しますか？", h("p", {}, "「" + p.name + "」を削除します。元に戻せません。"), [["キャンセル"], ["削除", async () => { await store("projects", "delete", p.id); drawHome(); }, "primary"]])}, "削除")))));
+      h("button", {onclick:async () => { await store("projects", "put", freshCopy(p, {name:p.name + " のコピー"})); drawHome(); }}, "複製"), " ",
+      h("button", {onclick:async () => { await moveToTrash(p); drawHome(); }}, "削除")))));
 }
 async function showHome(){
-  pause(); await save(); stopPainting(); setTool(null); P = null; sel = null;
+  closeMenu(); if ($("editor").classList.contains("preview")) closePreview(); pause(); await save(); stopPainting(); setTool(null); P = null; sel = null;
   $("editor").hidden = true; $("home").hidden = false; drawHome();
 }
+/* ---------- settings ---------- */
+const settings = {ruler:false, guides:false, big:false, hc:false, calm:false};
+try { Object.assign(settings, JSON.parse(localStorage.getItem("ms-settings"))); } catch {}
+function applySettings(){
+  document.body.classList.toggle("big", settings.big);
+  document.body.classList.toggle("hc", settings.hc);
+  $("guides").hidden = !settings.guides;
+  $("rulers").hidden = !settings.ruler;
+  drawRulers();
+}
+function setSetting(k){
+  settings[k] = !settings[k];
+  try { localStorage.setItem("ms-settings", JSON.stringify(settings)); } catch {}
+  applySettings();
+}
+function drawRulers(){
+  const box = $("rulers"); box.replaceChildren();
+  if (!settings.ruler || !P) return;
+  const mark = (axis, v, size) => { const e = h("i", {class:axis}, String(v)); e.style[axis === "x" ? "left" : "top"] = v / size * 100 + "%"; return e; };
+  const step = Math.max(P.w, P.h) > 2500 ? 500 : 200;
+  for (let v = 0; v < P.w; v += step) box.append(mark("x", v, P.w));
+  for (let v = step; v < P.h; v += step) box.append(mark("y", v, P.h));
+}
+
+/* ---------- resize, preview, print ---------- */
+/* keep pictures and shapes in proportion when the page ratio changes */
+function resizeDesign(kind, w, hh){
+  const k = (P.h / hh) * (w / P.w);
+  for (const it of P.items) it.h *= k;
+  Object.assign(P, {kind, w, h:hh}); commit(); drawRulers();
+}
+function resizeDialog(){
+  if (viewOnly) return toast("閲覧モードでは変更できません");
+  const w = h("input", {type:"number", min:100, max:4000, value:P.w, "aria-label":"幅"}), hh = h("input", {type:"number", min:100, max:4000, value:P.h, "aria-label":"高さ"});
+  const body = h("div", {}, Object.entries(FORMATS).map(([k, [label, fw, fh]]) => h("button", {class:"full", onclick(){ this.closest(".modal").remove(); resizeDesign(k, fw, fh); }}, `${label} ${fw}×${fh}`)),
+    h("p", {}, "サイズを指定：幅 ", w, " × 高さ ", hh, " px"));
+  modal("リサイズ", body, [["キャンセル"], ["指定のサイズにする", () => {
+    const x = Math.round(+w.value), y = Math.round(+hh.value);
+    if (!(x >= 100 && x <= 4000 && y >= 100 && y <= 4000)) return toast("100〜4000の数値を入力してください");
+    resizeDesign("custom", x, y);
+  }, "primary"]]);
+}
+function preview(){
+  closeMenu(); setTool(null); stopPainting(); sel = null; pause(); T = 0;
+  $("editor").classList.add("preview");
+  document.body.append(h("button", {id:"closePreview", onclick:closePreview}, "プレビューを閉じる"));
+  refresh(); play();
+}
+function closePreview(){
+  pause(); $("closePreview")?.remove(); $("editor").classList.remove("preview"); refresh();
+}
+function printPage(){
+  const c = h("canvas", {width:P.w, height:P.h});
+  paint(c.getContext("2d"), P, T, c.width, c.height, false);
+  $("printImg")?.remove();
+  const img = h("img", {id:"printImg", alt:P.name});
+  img.onload = () => { document.body.classList.add("printing"); print(); document.body.classList.remove("printing"); };
+  document.body.append(img); img.src = c.toDataURL("image/png");
+}
+
+/* ---------- versions, trash, folders ---------- */
+const VERSION_GAP = 5 * 60000;
+function keepVersion(force){
+  if (!P) return;
+  const data = snap(), list = P.versions ||= [], last = list.at(-1);
+  if (last?.data === data || (!force && last && Date.now() - last.at < VERSION_GAP)) return;
+  list.push({at:Date.now(), data});
+  if (list.length > 20) list.shift();
+}
+async function restoreVersion(v){
+  if (viewOnly) return toast("閲覧モードでは戻せません");
+  keepVersion(true);
+  const data = JSON.parse(v.data);
+  for (const x of [...data.clips, ...data.items, ...data.audios]) for (const id of [x.mediaId, x.orig]) if (id) await loadMedia(id).catch(() => {});
+  pause(); sel = null; Object.assign(P, data); T = Math.min(.6, total(P) - .001); commit(); toast("この版に戻しました");
+}
+function versionDialog(){
+  const list = [...(P.versions || [])].reverse();
+  modal("バージョン履歴", h("div", {}, h("p", {class:"empty"}, "編集中は5分ごとと、開いたときの状態を20件まで残します。このブラウザ内に保存されます。"),
+    h("button", {class:"full", onclick(){ keepVersion(true); save(); this.closest(".modal").remove(); versionDialog(); }}, "今の状態を版として残す"),
+    list.map(v => h("button", {class:"full", onclick(){ this.closest(".modal").remove(); restoreVersion(v); }}, new Date(v.at).toLocaleString("ja-JP") + " の状態に戻す"))), [["閉じる"]]);
+}
+const freshCopy = (p, extra) => { const c = {...structuredClone(p), id:uid(), updated:Date.now(), ...extra}; delete c.versions; delete c.fav; delete c.trashed; return c; };
+async function moveToTrash(p){
+  await store("projects", "put", {...p, trashed:Date.now()});
+  toast("ゴミ箱へ移動しました。ホームの「ゴミ箱」から戻せます");
+}
+async function trashDialog(){
+  const list = (await store("projects", "getAll")).filter(p => p.trashed).sort((a, b) => b.trashed - a.trashed);
+  modal("ゴミ箱", list.length ? h("div", {}, list.map(p => h("p", {}, p.name, " ",
+    h("button", {onclick:async function(){ const c = {...p}; delete c.trashed; await store("projects", "put", c); this.parentElement.remove(); drawHome(); }}, "元に戻す"), " ",
+    h("button", {onclick(){ const row = this.parentElement; modal("完全に削除しますか？", h("p", {}, "「" + p.name + "」は元に戻せなくなります。"), [["キャンセル"], ["完全に削除", async () => { await store("projects", "delete", p.id); row.remove(); }, "primary"]]); }}, "完全に削除")))) : h("p", {class:"empty"}, "ゴミ箱は空です。"), [["閉じる"]]);
+}
+async function folderDialog(){
+  const names = [...new Set((await store("projects", "getAll")).map(p => p.folder).filter(Boolean))];
+  const input = h("input", {type:"text", value:P.folder || "", "aria-label":"フォルダ名", placeholder:"フォルダ名（空欄でフォルダなし）"});
+  input.setAttribute("list", "folders");
+  modal("移動", h("div", {}, input, h("datalist", {id:"folders"}, names.map(n => h("option", {value:n})))), [["キャンセル"], ["移動", () => { P.folder = input.value.trim(); save(); toast(P.folder ? "「" + P.folder + "」へ移動しました" : "フォルダから出しました"); }, "primary"]]);
+}
+
+/* ---------- find and replace ---------- */
+function findDialog(){
+  const q = h("input", {type:"text", "aria-label":"検索する文字", placeholder:"検索する文字"}), r = h("input", {type:"text", "aria-label":"置き換える文字", placeholder:"置き換える文字"});
+  const info = h("p", {class:"empty"});
+  const hits = () => q.value ? P.items.filter(i => i.type === "text" && i.text.includes(q.value)) : [];
+  let at = -1;
+  q.addEventListener("input", () => { at = -1; info.textContent = q.value ? hits().length + "件の文字が見つかりました" : ""; });
+  modal("テキストを検索して置き換える", h("div", {}, h("p", {}, q), h("p", {}, r), info,
+    h("button", {onclick(){
+      const list = hits(); if (!list.length) return;
+      const it = list[at = (at + 1) % list.length];
+      pause(); sel = {list:"items", id:it.id}; T = it.start + Math.min(.6, it.dur / 2); refresh(); info.textContent = `${at + 1}/${list.length}件目を選びました`;
+    }}, "次を探す"), " ",
+    h("button", {onclick(){
+      if (viewOnly) return toast("閲覧モードでは変更できません");
+      const list = hits().filter(i => !i.locked), skipped = hits().length - list.length;
+      for (const it of list) it.text = it.text.split(q.value).join(r.value);
+      commit(); info.textContent = list.length + "件を置き換えました" + (skipped ? `（ロック中の${skipped}件は対象外）` : "");
+    }}, "すべて置き換える")), [["閉じる"]]);
+  q.focus();
+}
+
+/* ---------- file menu ---------- */
+function closeMenu(){ $("menu")?.remove(); }
 function fileMenu(){
-  modal("ファイル", h("p", {}, "変更はこのブラウザに自動で保存されます。"), [
-    ["閉じる"],
-    ["新規作成", showHome],
-    ["コピーを作成", async () => { await save(); const c = {...structuredClone(P), id:uid(), name:P.name + " のコピー"}; create(c); toast("コピーを開きました"); }],
-    ["設計データを保存(.json)", () => saveFile(safeName() + ".json", new Blob([snap()], {type:"application/json"}))],
-    ["設計データを読み込む", async () => {
+  if ($("menu")) return closeMenu();
+  const box = h("div", {id:"menu", role:"menu"});
+  const item = (label, fn, note) => h("button", {role:"menuitem", disabled:!fn, onclick(){ closeMenu(); fn(); }}, h("span", {}, label), note ? h("small", {}, note) : "");
+  const group = (label, items) => {
+    const sub = h("div", {class:"sub", hidden:true}, items);
+    return [h("button", {role:"menuitem", "aria-expanded":"false", onclick(){ sub.hidden = !sub.hidden; this.setAttribute("aria-expanded", String(!sub.hidden)); }}, h("span", {}, label), h("small", {}, "›")), sub];
+  };
+  const check = (label, on, fn) => item(label, fn, on ? "✓" : "");
+  const name = h("input", {type:"text", value:P.name, "aria-label":"デザイン名", onchange(){ P.name = name.value.trim() || P.name; commit(); }});
+  box.append(...[
+    h("header", {}, name, h("small", {}, `${FORMATS[P.kind]?.[0] || "カスタムサイズ"} • ${P.w}px × ${P.h}px${P.folder ? " • フォルダ: " + P.folder : ""}`)),
+    item("新しいデザインを作成", () => modal("新しいデザイン", h("div", {}, Object.entries(FORMATS).map(([k, [label, w, hh]]) => h("button", {class:"full", async onclick(){ this.closest(".modal").remove(); await save(); create(blank(k)); }}, `${label} ${w}×${hh}`))), [["キャンセル"]])),
+    item("ファイルをアップロード", async () => {
+      const files = await pickFiles("image/*,video/*,audio/*");
+      for (const f of files) { try { await addMediaFile(f); } catch (e) { toast(f.name + ": " + e.message); } }
+      if (files.length) { panelName = null; openPanel("up"); }
+    }),
+    item("コピーを作成", async () => { await save(); create(freshCopy(P, {name:P.name + " のコピー"})); toast("コピーを開きました"); }),
+    h("hr"),
+    item("ページビュー", () => $("pagesBtn").click()),
+    ...group("定規とガイド", [check("定規を表示", settings.ruler, () => setSetting("ruler")), check("ガイド線を表示", settings.guides, () => setSetting("guides"))]),
+    h("hr"),
+    item("保存", async () => { keepVersion(true); await save(); toast("保存しました"); }, "変更は自動で保存されます"),
+    item("ブランドテンプレートとして保存", async () => {
+      await save();
+      await store("projects", "put", freshCopy(P, {isTemplate:true, kit:kit().id}));
+      toast("ブランドテンプレートに追加しました"); if (panelName === "brand") redrawBrand();
+    }),
+    item("オフラインで使う", () => modal("オフラインで使う", h("p", {}, window.claude?.use ? "このページは claude.ai 上で開いています。HTMLファイルをダウンロードして開くと、通信なしで使えます（AI生成を除く）。" : "このアプリは、AI生成を除いて通信なしで使えます。"), [["閉じる"]])),
+    item(P.fav ? "お気に入りから外す" : "お気に入りに追加", () => { P.fav = !P.fav; save(); toast(P.fav ? "お気に入りに追加しました" : "お気に入りから外しました"); }),
+    item("移動", folderDialog),
+    item("ダウンロード", () => $("exportBtn").click()),
+    window.claude?.use ? null : item("印刷", printPage, "今の画面"),
+    item("バージョン履歴", versionDialog),
+    item("ゴミ箱へ移動", () => modal("ゴミ箱へ移動しますか？", h("p", {}, "「" + P.name + "」はホームの「ゴミ箱」から戻せます。"), [["キャンセル"], ["移動", async () => { await save(); const p = P; await showHome(); await moveToTrash(p); drawHome(); }, "primary"]])),
+    h("hr"),
+    ...group("設定", [check("タイムラインを表示", !$("timeline").hidden, () => $("tlBtn").click()), check("繰り返し再生", looping, () => $("loop").click()), item("AI生成の接続の設定", () => { if (panelName !== "apps") openPanel("apps"); })]),
+    ...group("アクセシビリティ", [check("文字を大きくする", settings.big, () => setSetting("big")), check("色のコントラストを強くする", settings.hc, () => setSetting("hc")), check("一覧の動きを止める", settings.calm, () => setSetting("calm"))]),
+    item("テキストを検索して置き換える", findDialog, "⌘F"),
+    item("設計データを保存(.json)", () => saveFile(safeName() + ".json", new Blob([snap()], {type:"application/json"}))),
+    item("設計データを読み込む", async () => {
       const [f] = await pickFiles(".json,application/json"); if (!f) return;
       try {
         const d = JSON.parse(await f.text());
         if (!Array.isArray(d.clips) || !d.clips.length || !Array.isArray(d.items) || !Array.isArray(d.audios) || !(d.w > 0) || !(d.h > 0)) throw 0;
         await create({...d, id:uid(), updated:Date.now(), thumb:""});
       } catch { toast("このファイルは読み込めません"); }
-    }]
-  ]);
+    }),
+    h("hr"),
+    ...group("ヘルプ", [item("使い方とショートカット", () => modal("使い方とショートカット", h("div", {}, [
+      "左の列から素材を追加し、下のタイムラインで表示する時間を調整します。",
+      "スペース：再生と停止", "⌘Z / ⌘Shift+Z：元に戻す / やり直す", "⌘C / ⌘V：素材のコピーと貼り付け", "⌘D：複製", "⌘Option+C / ⌘Option+V：書式のコピーと貼り付け", "⌘F：検索して置き換え", "Delete：削除", "矢印キー：選んだ素材を移動",
+      "Windows では ⌘ の代わりに Ctrl を使います。"].map(t => h("p", {}, t))), [["閉じる"]]))])
+  ].filter(Boolean));
+  const r = $("fileBtn").getBoundingClientRect();
+  Object.assign(box.style, {left:Math.max(8, Math.min(r.left, innerWidth - 328)) + "px", top:r.bottom + 6 + "px", maxHeight:innerHeight - r.bottom - 14 + "px"});
+  document.body.append(box);
 }
+addEventListener("pointerdown", e => { if ($("menu") && !e.target.closest("#menu, #fileBtn")) closeMenu(); }, true);
 
 /* ---------- wiring ---------- */
 $("homeRail").append(
   railButton("plus", "作成", () => create(blank("reel"))),
   railButton("home", "ホーム", () => { homeTab = "home"; drawHome(); $("homeMain").scrollTo({top:0, behavior:"smooth"}); }),
   railButton("folder", "プロジェクト", () => { homeTab = "home"; drawHome().then(() => $("recentSec").scrollIntoView({behavior:"smooth"})); }),
-  railButton("tpl", "テンプレート", () => { homeTab = "tpl"; drawHome(); }));
+  railButton("tpl", "テンプレート", () => { homeTab = "tpl"; drawHome(); }),
+  railButton("spark", "AI生成", () => { homeTab = "lab"; drawHome(); $("homeMain").scrollTo({top:0}); }),
+  railButton("trash", "ゴミ箱", trashDialog));
 for (const [k, icon, label] of [["tpl","tpl","テンプレート"],["shape","shape","素材"],["text","text","テキスト"],["brand","brand","ブランド"],["up","upload","アップロード"],["tool","tool","ツール"],["proj","folder","プロジェクト"],["apps","apps","アプリ"]]) {
   const b = railButton(icon, label, () => openPanel(k)); b.dataset.k = k; $("editRail").append(b);
 }
@@ -1690,6 +2020,8 @@ $("tabTpl").onclick = () => { homeTab = "tpl"; drawHome(); };
 $("search").oninput = drawHome;
 $("goHome").onclick = showHome;
 $("fileBtn").onclick = fileMenu;
+$("resizeBtn").onclick = resizeDialog;
+$("previewBtn").onclick = preview;
 $("modeBtn").onclick = () => { viewOnly = !viewOnly; $("modeBtn").textContent = viewOnly ? "閲覧モード" : "編集モード"; sel = null; refresh(); };
 $("undo").onclick = () => history(undoStack, redoStack);
 $("redo").onclick = () => history(redoStack, undoStack);
@@ -1719,6 +2051,10 @@ $("full").onclick = () => { if (document.fullscreenElement) document.exitFullscr
 addEventListener("keydown", e => {
   if (!P || exporting || document.querySelector(".modal") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const mod = e.metaKey || e.ctrlKey;
+  if (e.key === "Escape" && $("menu")) return closeMenu();
+  if (e.key === "Escape" && $("closePreview")) return closePreview();
+  if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); return findDialog(); }
+  if ($("closePreview") && e.code !== "Space") return;
   if (mod && e.altKey && e.code === "KeyC") { e.preventDefault(); return copyStyle(); }
   if (mod && e.altKey && e.code === "KeyV") { e.preventDefault(); return pasteStyle(); }
   if (mod && !e.altKey && e.key.toLowerCase() === "c" && sel) { e.preventDefault(); return copyItem(); }
@@ -1737,6 +2073,7 @@ addEventListener("keydown", e => {
 });
 new ResizeObserver(fitStage).observe($("stageWrap"));
 addEventListener("pagehide", () => { if (P) save(); });
+applySettings();
 drawHome();
 </script>
 </body>
