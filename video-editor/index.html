@@ -221,6 +221,8 @@ body.hc{--sub:#1d2433;--line:#6b7280;--ac:#065f55;--ac2:#312e81}
 .eye.off{color:#98a2b3;background:#f1f2f6}
 .track .eye{position:absolute;left:calc(var(--sx,0px) - 40px);top:50%;transform:translateY(-50%);width:34px;height:30px;z-index:5}
 .block.off{opacity:.35}
+#multiBox{position:absolute;inset:0;pointer-events:none;z-index:3}
+#multiBox i{position:absolute;border:2px solid var(--ac2);box-shadow:0 0 0 1px #fff}
 .layer{display:flex;gap:6px;margin-bottom:6px}
 .layer .eye{flex:none;width:44px;height:44px}
 .layer>button:last-child{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;height:44px}
@@ -289,7 +291,7 @@ progress{width:100%}
     <aside id="panel" hidden></aside>
     <div id="center">
       <div id="props"></div>
-      <div id="stageWrap"><div id="float" hidden></div><div id="stageBox"><canvas id="stage"></canvas><div id="selbox" hidden></div><div id="guides" hidden></div><div id="rulers" hidden></div></div></div>
+      <div id="stageWrap"><div id="float" hidden></div><div id="stageBox"><canvas id="stage"></canvas><div id="selbox" hidden></div><div id="multiBox" hidden></div><div id="guides" hidden></div><div id="rulers" hidden></div></div></div>
       <div id="transport">
         <button id="loop" title="繰り返し再生">繰り返し</button>
         <span id="tNow">0:00</span>
@@ -734,7 +736,82 @@ function drawLayers(){
     row("clips", page, `ページ${no + 1}（背景）`, media.get(page.mediaId)?.thumb || ""),
     ...audios.map((a, i) => row("audios", a, "音声 " + (i + 1), "")));
 }
-function select(list, id){ sel = id ? {list, id} : null; refresh(); }
+function select(list, id){
+  if (multi && list === "items" && P.items.find(i => i.id === id)?.type === "shape") return togglePick(id);
+  sel = id ? {list, id} : null; refresh();
+}
+
+/* ---------- several shapes at once ---------- */
+let multi = null; /* Set of shape ids while choosing several, otherwise null */
+const picked = () => multi ? P.items.filter(i => i.type === "shape" && multi.has(i.id)) : [];
+const shapeHere = i => i.type === "shape" && !i.hidden && T >= i.start && T < i.start + i.dur;
+function startMulti(ids = []){
+  if (viewOnly) return toast("閲覧モードでは変更できません");
+  pause(); setTool(null); stopPainting();
+  const first = sel?.list === "items" && find();
+  multi = new Set(first?.type === "shape" ? [first.id, ...ids] : ids); sel = null; refresh();
+}
+function endMulti(){ multi = null; refresh(); }
+function togglePick(id){ multi.has(id) ? multi.delete(id) : multi.add(id); sel = null; refresh(); }
+/* apply one change to every chosen shape; locked ones are left as they are */
+function editPicked(change){
+  if (viewOnly) return;
+  const list = picked(), free = list.filter(i => !i.locked);
+  if (!free.length) return toast(list.length ? "選んだ図形はロックされています" : "図形を選んでください");
+  free.forEach(change); commit();
+  if (free.length < list.length) toast(`ロック中の${list.length - free.length}個はそのままにしました`);
+}
+function removePicked(){
+  editPicked(o => P.items.splice(P.items.indexOf(o), 1));
+}
+function duplicatePicked(){
+  if (viewOnly || !picked().length) return toast("図形を選んでください");
+  const copies = picked().map(o => ({...structuredClone(o), id:uid(), locked:false, x:o.x + .03, y:o.y + .03}));
+  P.items.push(...copies); multi = new Set(copies.map(c => c.id)); commit();
+}
+function multiProps(box){
+  const list = picked(), first = list[0];
+  const add = (...els) => box.append(...els), b = (label, fn, attrs = {}) => h("button", {type:"button", onclick:fn, ...attrs}, label);
+  add(h("b", {}, `図形 ${list.length}個を選択中`), b("完了", endMulti, {class:"primary"}),
+    b("この画面の図形を全部", () => { P.items.filter(shapeHere).forEach(i => multi.add(i.id)); refresh(); }),
+    b("全ページの図形を全部", () => { P.items.forEach(i => { if (i.type === "shape") multi.add(i.id); }); refresh(); }),
+    b("選択を解除", () => { multi.clear(); refresh(); }));
+  if (!first) return add(h("span", {}, "画面かタイムラインの図形を押して選びます。"));
+  const choose = (key, label, options, change) => h("label", {}, label, h("select", {"aria-label":label, onchange(e){ const v = e.target.value; if (v) editPicked(o => change(o, v)); }},
+    h("option", {value:""}, "選ぶ"), Object.entries(options).map(([v, t]) => h("option", {value:v, selected:list.every(o => (o[key] ?? "") === v)}, t))));
+  const input = (label, type, value, attrs, change) => h("label", {}, label, h("input", {type, value, "aria-label":label, ...attrs, onchange(e){
+    const v = type === "color" ? e.target.value : +e.target.value;
+    if (e.target.value !== "") editPicked(o => change(o, v));
+  }}));
+  /* a value is filled in only when every chosen shape has the same one */
+  const same = (get, fallback = "") => list.every(o => get(o) === get(first)) ? get(first) : fallback;
+  const scale = k => editPicked(o => { o.w = clamp(o.w * k, .02, 2); o.h = clamp(o.h * k, .005, 2); });
+  add(choose("shape", "形", SHAPES, (o, v) => o.shape = v),
+    input("色", "color", same(o => o.color, first.color), {}, (o, v) => o.color = v),
+    b("大きく", () => scale(1.1)), b("小さく", () => scale(1 / 1.1)),
+    input("幅%", "number", same(o => Math.round(o.w * 100)), {min:2, max:200}, (o, v) => o.w = clamp(v / 100, .02, 2)),
+    input("高さ%", "number", same(o => Math.round(o.h * 100)), {min:1, max:200}, (o, v) => o.h = clamp(v / 100, .005, 2)),
+    b("縦横をそろえる", () => editPicked(o => o.h = o.w * P.w / P.h)),
+    input("透過（不透明度）", "range", Math.round((first.opacity ?? 1) * 100), {min:5, max:100}, (o, v) => o.opacity = v / 100),
+    input("角丸", "range", Math.round((first.radius || 0) * 100), {min:0, max:50}, (o, v) => o.radius = v / 100),
+    input("枠線", "range", Math.round((first.borderW || 0) * 1000), {min:0, max:40}, (o, v) => { o.borderW = v / 1000; o.borderColor ??= "#ffffff"; }),
+    input("枠の色", "color", first.borderColor || "#ffffff", {}, (o, v) => o.borderColor = v),
+    input("回転", "number", same(o => o.rot), {min:-180, max:180}, (o, v) => o.rot = clamp(v, -180, 180)),
+    choose("anim", "動き", {none:"なし", fade:"フェード", slide:"下から", pop:"ポップ"}, (o, v) => o.anim = v),
+    b("左右中央", () => editPicked(o => o.x = .5)), b("上下中央", () => editPicked(o => o.y = .5)),
+    b("非表示", () => setHidden(list, true)), b("表示", () => setHidden(list, false)),
+    b("複製", duplicatePicked), b("削除", removePicked));
+}
+/* outlines around the chosen shapes, over the stage only (never drawn into the video) */
+function drawPicks(){
+  const box = $("multiBox");
+  box.hidden = !multi || playing || viewOnly || !!exporting;
+  box.replaceChildren(...box.hidden ? [] : picked().filter(shapeHere).map(o => {
+    const e = h("i");
+    Object.assign(e.style, {left:(o.x - o.w / 2) * 100 + "%", top:(o.y - o.h / 2) * 100 + "%", width:o.w * 100 + "%", height:o.h * 100 + "%", transform:`rotate(${o.rot}deg)`});
+    return e;
+  }));
+}
 
 /* ---------- playback ---------- */
 let t0 = 0, raf = 0, sources = [];
@@ -822,8 +899,10 @@ function render(){
   drawLayers();
 }
 const TL_LEFT = 44;
+const SHAPES = {rect:"四角", pill:"角丸の帯", circle:"円", triangle:"三角", star:"星", sparkle:"キラキラ", line:"線"};
 const HANDLES = {nw:[0,0], ne:[100,0], sw:[0,100], se:[100,100], w:[0,50], e:[100,50], n:[50,0], s:[50,100], rot:[50,100]};
 function drawSel(){
+  drawPicks();
   const box = $("selbox"), it = sel?.list === "items" && find();
   box.hidden = !it || it.hidden || playing || viewOnly || !!tool || !!exporting || T < it.start || T >= it.start + it.dur;
   if (box.hidden) return;
@@ -910,7 +989,7 @@ function eye(objs, name){
 }
 const layerName = it => it.type === "text" ? it.text.replace(/\n/g, " ") : {image:"画像", chara:"キャラクター", card:"図解", draw:"手書き"}[it.type] || "図形";
 function block(list, obj, left, cls, label){
-  const el = h("div", {class:"block " + cls + (sel?.id === obj.id ? " sel" : "") + (obj.hidden ? " off" : "")}, label);
+  const el = h("div", {class:"block " + cls + (sel?.id === obj.id || multi?.has(obj.id) ? " sel" : "") + (obj.hidden ? " off" : "")}, label);
   el.style.left = left * pps + "px"; el.style.width = Math.max(14, obj.dur * pps) + "px";
   const place = () => { if (list !== "clips") el.style.left = obj.start * pps + "px"; el.style.width = Math.max(14, obj.dur * pps) + "px"; };
   const handle = side => h("div", {class:"handle " + side, onpointerdown(e){
@@ -944,6 +1023,10 @@ function block(list, obj, left, cls, label){
       if (list === "clips") { el.style.transform = `translateX(${dx}px)`; el.style.zIndex = 5; }
       else { obj.start = round(clamp(start + dx / pps, 0, 600)); place(); render(); }
     }, moved => {
+      if (multi && list === "items" && obj.type === "shape" && !moved) {
+        if (T < obj.start || T >= obj.start + obj.dur) T = Math.min(obj.start + Math.min(.5, obj.dur / 2), total(P) - .001);
+        return togglePick(obj.id);
+      }
       sel = {list, id:obj.id};
       if (moved && !viewOnly && !obj.locked && list === "clips") {
         const starts = clipStarts(P), from = P.clips.indexOf(obj);
@@ -1187,6 +1270,8 @@ function field(obj, key, label, type, extra = {}){
 }
 function drawProps(){
   const box = $("props"); box.replaceChildren();
+  if (multi && (sel || viewOnly)) multi = null;
+  if (multi) return multiProps(box);
   const o = find();
   if (viewOnly) return box.append("閲覧モードです。編集するには上の「閲覧モード」を押してください。");
   if (!o) return box.append("文字やクリップを選ぶと、ここで編集できます。");
@@ -1213,7 +1298,7 @@ function drawProps(){
       field(o, "color", "色", "color"), field(o, "bold", "太字", "checkbox"), field(o, "strokeW", "縁取り", "range", {min:0, max:40, scale:100}),
       field(o, "stroke", "縁の色", "color"), field(o, "bgOn", "背景", "checkbox"), field(o, "bg", "背景色", "color"),
       field(o, "align", "揃え", "select", {options:{left:"左", center:"中央", right:"右"}}));
-    if (o.type === "shape") add(field(o, "color", "色", "color"));
+    if (o.type === "shape") add(field(o, "shape", "形", "select", {options:SHAPES}), field(o, "color", "色", "color"), h("button", {onclick:() => startMulti()}, "複数選択"));
     if (o.type === "card") add(field(o, "diagram", "図解", "select", {options:DIAGRAM_TYPES}), field(o, "labels", "ラベル(1行ずつ)", "textarea"), field(o, "paper", "台紙", "checkbox"));
     if (o.type === "chara") add(field(o, "pose", "ポーズ", "select", {options:{auto:"自動", neutral:"話す", wave:"手を振る", spread:"両手を広げる"}}), field(o, "color", "体の色", "color"), field(o, "color2", "ふちの色", "color"));
     if (o.type === "shape" || o.type === "text") {
@@ -1754,6 +1839,14 @@ async function brandPanel(box){
 }
 
 /* ---------- stage drag ---------- */
+function pickAndDrag(e, shape, r){
+  if (!multi) startMulti();
+  const had = multi.has(shape.id);
+  multi.add(shape.id); sel = null; refresh();
+  const from = picked().filter(o => !o.locked).map(o => [o, o.x, o.y]);
+  drag(e, (dx, dy) => { for (const [o, x, y] of from) { o.x = x + dx / r.width; o.y = y + dy / r.height; } render(); },
+    moved => { if (moved) commit(); else if (had) togglePick(shape.id); });
+}
 canvas.addEventListener("pointerdown", e => {
   if (!P || viewOnly || exporting) return;
   document.activeElement?.blur(); pause();
@@ -1765,6 +1858,11 @@ canvas.addEventListener("pointerdown", e => {
     const starts = clipStarts(P), page = P.clips[starts.findLastIndex(x => T >= x)];
     const target = hit || page, from = painting; stopPainting();
     if (target.id !== from) { sel = {list:hit ? "items" : "clips", id:target.id}; pasteStyle(target, sel.list); return refresh(); }
+  }
+  if (multi || e.shiftKey) {
+    const shape = [...P.items].reverse().find(it => { if (!shapeHere(it)) return false; const [lx, ly] = local(it); return Math.abs(lx) <= it.w * r.width / 2 && Math.abs(ly) <= it.h * r.height / 2; });
+    if (shape) return pickAndDrag(e, shape, r);
+    if (multi) return;
   }
   if (!hit) { const s = clipStarts(P); return select("clips", P.clips[s.findLastIndex(x => T >= x)].id); }
   sel = {list:"items", id:hit.id}; drawTimeline(); drawProps(); drawFloat(); render();
@@ -1873,8 +1971,9 @@ async function openPanel(name){
     templatePanel(box);
   } else if (panelName === "shape") {
     title("素材");
+    full("図形を複数選んでまとめて作り直す", () => startMulti());
     box.append(h("button", {class:"add", onclick:() => openPanel("apps")}, "✨ AIで素材を作る（画像・動画・音声）"));
-    list(Object.entries({rect:"四角", pill:"角丸の帯", circle:"円", triangle:"三角", star:"星", sparkle:"キラキラ", line:"線"}).map(([k, v]) =>
+    list(Object.entries(SHAPES).map(([k, v]) =>
       h("button", {onclick:() => addItem(newItem("shape", {shape:k, ...(k === "line" ? {h:.012, w:.6} : k === "circle" || k === "star" || k === "sparkle" || k === "triangle" ? {w:.3, h:.3 * P.w / P.h} : {})}))}, v)));
     title("音"); full("サンプルBGMを追加", async () => { try { addAudio(await addMediaFile(sampleWav(Math.min(total(P), 60)))); } catch (e) { toast(e.message); } });
   } else if (panelName === "text") {
@@ -1984,7 +2083,7 @@ async function openProject(id, fresh){
   if (!p) return showHome();
   const ids = new Set(mediaIds(p));
   for (const m of ids) { try { await loadMedia(m); } catch { toast("読み込めない素材があります"); } }
-  tool = null; $("stageBox").classList.remove("drawing"); P = p; T = Math.min(.6, total(P) - .001); sel = null; undoStack = []; redoStack = []; lastSnap = snap(); viewOnly = false; closeMenu(); keepVersion(true);
+  tool = null; $("stageBox").classList.remove("drawing"); P = p; T = Math.min(.6, total(P) - .001); sel = null; multi = null; undoStack = []; redoStack = []; lastSnap = snap(); viewOnly = false; closeMenu(); keepVersion(true);
   $("modeBtn").textContent = "編集モード";
   $("home").hidden = true; $("editor").hidden = false;
   if (panelName) openPanel(panelName);
@@ -2413,7 +2512,7 @@ async function drawHome(){
       h("button", {onclick:async () => { await moveToTrash(p); drawHome(); }}, "削除")))));
 }
 async function showHome(){
-  closeMenu(); if ($("editor").classList.contains("preview")) closePreview(); pause(); await save(); stopPainting(); setTool(null); P = null; sel = null;
+  closeMenu(); if ($("editor").classList.contains("preview")) closePreview(); pause(); await save(); stopPainting(); setTool(null); P = null; sel = null; multi = null;
   $("editor").hidden = true; $("home").hidden = false; drawHome();
 }
 /* ---------- settings ---------- */
@@ -3589,7 +3688,12 @@ addEventListener("keydown", e => {
   if (e.code === "Space") { e.preventDefault(); playing ? pause() : play(); }
   else if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? history(redoStack, undoStack) : history(undoStack, redoStack); }
   else if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); duplicate(); }
-  else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(); }
+  else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); multi ? removePicked() : remove(); }
+  else if (e.key === "Escape" && multi) endMulti();
+  else if (e.key.startsWith("Arrow") && multi) {
+    e.preventDefault(); const d = e.shiftKey ? .02 : .004, [mx, my] = {ArrowLeft:[-d, 0], ArrowRight:[d, 0], ArrowUp:[0, -d], ArrowDown:[0, d]}[e.key];
+    editPicked(o => { o.x += mx; o.y += my; });
+  }
   else if (e.key.startsWith("Arrow") && sel?.list === "items" && !viewOnly) {
     e.preventDefault(); const o = find(), d = e.shiftKey ? .02 : .004;
     if (o.locked) return;
