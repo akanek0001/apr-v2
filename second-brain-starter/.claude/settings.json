@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__firecrawl__firecrawl_crawl",
+      "mcp__firecrawl__firecrawl_check_crawl_status",
+      "mcp__firecrawl__firecrawl_interact",
+      "mcp__firecrawl__firecrawl_interact_stop",
+      "mcp__firecrawl__firecrawl_monitor_create",
+      "mcp__firecrawl__firecrawl_monitor_list",
+      "mcp__firecrawl__firecrawl_monitor_get",
+      "mcp__firecrawl__firecrawl_monitor_update",
+      "mcp__firecrawl__firecrawl_monitor_run",
+      "mcp__firecrawl__firecrawl_monitor_delete",
+      "mcp__firecrawl__firecrawl_monitor_checks",
+      "mcp__firecrawl__firecrawl_monitor_check",
+      "mcp__firecrawl__alexandria_library_search",
+      "mcp__firecrawl__alexandria_library_read",
+      "mcp__firecrawl__firecrawl_alexandria_save",
+      "mcp__firecrawl__firecrawl_alexandria_status",
+      "mcp__firecrawl__firecrawl_alexandria_remix",
+      "mcp__firecrawl__firecrawl_creator_opportunities",
+      "mcp__firecrawl__people_company_search",
+      "mcp__firecrawl__people_company_enrich",
+      "mcp__firecrawl__jobs_search",
+      "mcp__firecrawl__shopping_search"
+    ]
+  }
+}

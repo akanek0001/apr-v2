@@ -33,23 +33,33 @@
 Gmail / Google Calendar / Fireflies は、Claude の「コネクタ」を有効にしたアカウントで Claude Code を使えば `/mail` `/daily` `/meeting` から呼べます。未接続なら該当コマンドが使えない旨を返すので、先に claude.ai の設定でコネクタを接続してください。
 
 ## Web取得 (Firecrawl)
-`/digest` と `/clip` の Web ページ取得に [Firecrawl](https://github.com/firecrawl/firecrawl-mcp-server) の MCP サーバーを使います。設定は `.mcp.json` に入っています(隠しファイルなので、コピー漏れに注意)。
+`/digest` と `/clip` の Web ページ取得に [Firecrawl](https://github.com/firecrawl/firecrawl-mcp-server) の MCP サーバーを、無料プランの APIキーで使います。
 
-1. vault のフォルダで `claude` を起動し、`firecrawl` MCP サーバーの使用を承認する
-2. `/mcp` で `firecrawl` が接続済みになっていることを確認する
+1. [firecrawl.dev](https://firecrawl.dev) で APIキーを取得する。**支払いカードは登録しない**
+2. `claude` を起動する前に、同じターミナルで環境変数を設定する(キーはファイルに書かない)
 
-- APIキーなしで使える: `firecrawl_scrape` / `firecrawl_search` / `firecrawl_parse`(回数制限あり。1日の上限に達するとエラーになり、`/digest` は通常の Web 取得に切り替える)
-- `crawl` や `map` などを使う場合や制限を上げる場合は APIキーが必要。`.mcp.json` の `firecrawl` に次の `headers` を追加し、`claude` を起動する前に環境変数 `FIRECRAWL_API_KEY` を設定する(キーをファイルに直接書かない)
-
-```json
-"firecrawl": {
-  "type": "http",
-  "url": "https://mcp.firecrawl.dev/v2/mcp",
-  "headers": { "Authorization": "Bearer ${FIRECRAWL_API_KEY}" }
-}
+```bash
+export FIRECRAWL_API_KEY=fc-YOUR_API_KEY
 ```
 
-- すでに vault をコピー済みの場合: `.mcp.json` と `.claude/commands/` の `digest.md` `clip.md` をコピーし、`CLAUDE.md` は「Web取得 (Firecrawl)」の節だけ追記する(書き換えた「私について」を上書きしないため)
+Windows の PowerShell の場合:
+
+```powershell
+$env:FIRECRAWL_API_KEY="fc-YOUR_API_KEY"
+```
+
+3. vault のフォルダで `claude` を起動し、`firecrawl` MCP サーバーの使用を承認する
+4. `/mcp` で `firecrawl` が接続済みになっていることを確認する
+
+無料プランの条件([billing](https://github.com/firecrawl/firecrawl-docs/blob/main/billing.mdx) 2026-12 時点):
+
+- 月1,000クレジット。繰り越しなし。scrape は1ページ1、search は10件で2
+- scrape / search はそれぞれ1分10回まで
+- カード未登録なら、使い切ると HTTP 402 で止まり、課金されない
+
+無料枠内に収めるため、`CLAUDE.md` で使い方を制限し、`.claude/settings.json` で crawl / interact / monitor と外部データ系のツールを拒否しています。残りは「Firecrawl の残クレジットを確認して」で確認できます。
+
+- すでに vault をコピー済みの場合: `.mcp.json`、`.claude/settings.json`(既にあれば `permissions.deny` を追記)、`.claude/commands/` の `digest.md` `clip.md` をコピーし、`CLAUDE.md` は「Web取得 (Firecrawl)」の節だけ反映する
 
 ## おすすめプラグイン(任意)
 Dataview(一覧表示)/ Templater(高度なテンプレート)/ Obsidian Git(自動バックアップ)/ Web Clipper(ブラウザからInboxへ保存)
