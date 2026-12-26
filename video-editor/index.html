@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ミニスタジオ</title>
+<meta name="claude:search" content="ブラウザだけで動く動画・画像の編集アプリです。テンプレートを選び、文字や図形、写真、動画、音声をタイムラインに並べて、動画やPNG画像として書き出せます。ホーム画面と編集画面があるシンプルな動画エディタです。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#17202e;--sub:#667085;--line:#e4e7ee;--bg:#f4f5f8;--card:#fff;--ac:#0f766e;--ac2:#4338ca;--soft:#e6f4f2}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",Meiryo,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px}
+button:hover{border-color:var(--ac)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--ac);border-color:var(--ac);color:#fff}
+button.on{background:var(--soft);border-color:var(--ac);color:var(--ac)}
+input[type=text],input[type=number],input[type=search],select,textarea{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
+input[type=color]{width:36px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff}
+[hidden]{display:none!important}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rail{width:80px;flex:none;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;overflow-y:auto}
+.rail button{border:0;background:none;width:72px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
+.rail button.on{background:var(--soft)}
+/* home */
+#home{display:flex;height:100%}
+#homeMain{flex:1;overflow-y:auto;padding:0 28px 60px}
+.hero{margin:0 -28px;padding:42px 20px 28px;text-align:center;background:linear-gradient(120deg,#d6f5ef,#eef0ff 55%,#e5dcff)}
+.hero h1{margin:0 0 18px;font-size:clamp(24px,4vw,40px);color:var(--ac2);font-weight:600}
+.pills{display:flex;gap:10px;justify-content:center;margin-bottom:20px}
+.pills button{border-radius:99px;padding:8px 22px}
+#search{width:min(760px,100%);font-size:16px;padding:16px 20px;border-radius:14px;box-shadow:0 6px 24px #4338ca14}
+.shortcuts{display:flex;gap:18px;overflow-x:auto;padding:22px 0;justify-content:safe center}
+.shortcuts button{border:0;background:none;flex:none;width:104px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px}
+.shape-ic{height:64px;display:flex;align-items:center;justify-content:center}
+.shape-ic i{display:block;border-radius:8px;background:linear-gradient(160deg,var(--ac),var(--ac2))}
+h2{font-size:20px;margin:22px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.pcard{min-width:0}
+.pcard .thumb{height:220px;background:#e9ebf1;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;width:100%;border:1px solid transparent;padding:14px}
+.pcard img,.pcard canvas{max-width:100%;max-height:100%;border-radius:4px;box-shadow:0 2px 10px #0002}
+.pcard b{display:block;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .meta{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:12px;gap:6px}
+.pcard .meta button{padding:2px 8px;font-size:12px}
+.empty{color:var(--sub)}
+/* editor */
+#editor{display:flex;flex-direction:column;height:100%}
+#top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,var(--ac),var(--ac2));color:#fff;flex-wrap:wrap}
+#top button{background:#ffffff1f;border-color:#ffffff40;color:#fff}
+#top input{background:#ffffff1f;border-color:#ffffff40;color:#fff;min-width:0;width:220px}
+#top .sp{flex:1}
+#top select{background:#fff;color:var(--ink)}
+#work{flex:1;display:flex;min-height:0}
+#panel{width:300px;flex:none;background:#fff;border-right:1px solid var(--line);overflow-y:auto;padding:12px}
+#panel h3{margin:0 0 10px;font-size:14px}
+#panel .list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panel .list button{min-height:52px;font-size:12px;overflow:hidden}
+#panel .full{width:100%;margin-bottom:8px;text-align:left}
+#panel img{max-width:100%;max-height:70px}
+#panel input[type=search]{width:100%;padding:10px 12px;border-radius:12px}
+#panel .close{float:right;padding:0 10px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0}
+.chips button{flex:none;border-radius:99px;font-size:12px}
+#panel .tpls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+#panel .tpls button{padding:0;border-radius:10px;overflow:hidden;position:relative;background:#e9ebf1;align-self:start}
+.tpls canvas{display:block;width:100%}
+.tpls span{position:absolute;left:4px;bottom:4px;right:4px;font-size:10px;color:#fff;background:#000a;border-radius:5px;padding:1px 4px}
+#panel .add{width:100%;background:var(--ac2);border-color:var(--ac2);color:#fff;padding:10px;margin-bottom:12px}
+#panel .sty1{font-size:22px;font-weight:800}
+#panel .sty2{font-size:16px;font-weight:700}
+#float{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:8;display:flex;gap:2px;background:#fff;border-radius:12px;box-shadow:0 4px 18px #0003;padding:4px;white-space:nowrap}
+#float button{border:0;padding:4px 10px;font-size:13px}
+#center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#props{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;min-height:48px;white-space:nowrap}
+#props label{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub)}
+#props input[type=number]{width:70px}
+#props textarea{width:200px;height:34px;resize:none}
+#stageWrap{overflow:hidden;flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;padding:14px;position:relative}
+#stageBox{position:relative;box-shadow:0 8px 30px #0002;background:#000}
+#stage{display:block;width:100%;height:100%;touch-action:none}
+#stageBox.drawing #stage{cursor:crosshair}
+#selbox{position:absolute;border:2px solid var(--ac2);pointer-events:none;z-index:5}
+#selbox i{position:absolute;pointer-events:auto;touch-action:none;background:#fff;border:2px solid var(--ac2);width:14px;height:14px;margin:-7px;border-radius:50%;cursor:nwse-resize}
+#selbox i.side{width:10px;height:18px;margin:-9px -5px;border-radius:5px;cursor:ew-resize}
+#selbox i.side.v{width:18px;height:10px;margin:-5px -9px;cursor:ns-resize}
+#selbox i.rot{width:26px;height:26px;margin:-13px;font:normal 15px/22px sans-serif;text-align:center;cursor:grab}
+.swatch{width:26px;height:26px;border-radius:50%;padding:0;flex:none}
+#transport{display:flex;align-items:center;justify-content:center;gap:14px;padding:6px}
+#play{width:46px;height:46px;border-radius:50%;box-shadow:0 2px 10px #0002}
+#timeline{height:260px;flex:none;background:#fff;border-top:1px solid var(--line);overflow:auto;position:relative;user-select:none}
+#tlInner{position:relative;min-height:100%;padding-left:12px}
+#ruler{height:26px;position:sticky;top:0;background:#fff;z-index:6;cursor:pointer;margin-left:-12px;padding-left:12px}
+#ruler span{position:absolute;top:4px;font-size:11px;color:var(--sub);border-left:1px solid #c7ccd8;padding-left:3px;white-space:nowrap}
+#playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);z-index:7;pointer-events:none}
+.track{position:relative;height:34px;margin-bottom:4px;background:#f1f2f6;border-radius:6px}
+.track.video{height:70px;background:none}
+.track.audio{height:46px}
+.block{position:absolute;top:0;bottom:0;border-radius:7px;background:#99e6dc;border:2px solid transparent;overflow:hidden;white-space:nowrap;font-size:12px;font-weight:600;padding:5px 8px;cursor:grab;touch-action:none}
+.block.sel{border-color:var(--ac2)}
+.block.shape{background:#c9cbe6}
+.block.clip{padding:0;background:#d7dae4 center/auto 100% repeat-x}
+.block.clip em{position:absolute;left:4px;bottom:3px;font-style:normal;font-size:10px;background:#000a;color:#fff;border-radius:4px;padding:0 5px}
+.block.audio{background:#5b3aa6;padding:0;color:#fff}
+.block canvas{width:100%;height:100%;display:block}
+.handle{position:absolute;top:0;bottom:0;width:9px;cursor:ew-resize;background:#0000001c}
+.handle.l{left:0}.handle.r{right:0}
+.trans{position:absolute;top:22px;width:26px;height:26px;border-radius:50%;padding:0;font-size:11px;z-index:4;margin-left:-13px}
+#addClip{position:absolute;top:10px;width:50px;height:50px;font-size:24px}
+#bottom{display:flex;align-items:center;gap:12px;padding:6px 12px;background:#fff;border-top:1px solid var(--line);flex-wrap:wrap}
+#bottom .sp{flex:1}
+/* overlays */
+.modal{position:fixed;inset:0;background:#10182899;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal>div{background:#fff;border-radius:14px;padding:20px;width:min(720px,100%);max-height:90%;overflow:auto}
+.modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+progress{width:100%}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;z-index:60;max-width:92%}
+@media(max-width:800px){#panel{position:absolute;z-index:20;left:80px;top:0;bottom:0;box-shadow:4px 0 20px #0002}#work{position:relative}#timeline{height:200px}}
+</style>
+</head>
+<body>
+
+<div id="home">
+  <nav class="rail" id="homeRail"></nav>
+  <main id="homeMain">
+    <div class="hero">
+      <h1>さあ、何をつくりましょう？</h1>
+      <div class="pills"><button id="tabHome" class="on">ホーム</button><button id="tabTpl">テンプレート</button></div>
+      <input type="search" id="search" placeholder="プロジェクトとテンプレートを検索" aria-label="検索">
+    </div>
+    <div class="shortcuts" id="shortcuts"></div>
+    <section id="recentSec"><h2>最近開いた項目</h2><div class="grid" id="recent"></div></section>
+    <section id="tplSec"><h2>テンプレート</h2><div class="grid" id="tplGrid"></div></section>
+  </main>
+</div>
+
+<div id="editor" hidden>
+  <header id="top">
+    <button id="goHome" title="ホームへ">ホーム</button>
+    <button id="fileBtn">ファイル</button>
+    <button id="modeBtn">編集モード</button>
+    <button id="undo" title="元に戻す">↶</button>
+    <button id="redo" title="やり直す">↷</button>
+    <span class="sp"></span>
+    <input type="text" id="pname" aria-label="プロジェクト名">
+    <button id="memoBtn">メモ</button>
+    <button id="exportBtn">書き出し</button>
+  </header>
+  <div id="work">
+    <nav class="rail" id="editRail"></nav>
+    <aside id="panel" hidden></aside>
+    <div id="center">
+      <div id="props"></div>
+      <div id="stageWrap"><div id="float" hidden></div><div id="stageBox"><canvas id="stage"></canvas><div id="selbox" hidden></div></div></div>
+      <div id="transport">
+        <button id="loop" title="繰り返し再生">繰り返し</button>
+        <span id="tNow">0:00</span>
+        <button id="play" title="再生／停止（スペース）">▶</button>
+        <span id="tAll">0:00</span>
+        <button id="split" title="再生位置で分割">分割</button>
+      </div>
+      <div id="timeline"><div id="tlInner"><div id="ruler"></div><div id="tracks"></div><div id="playhead"></div></div></div>
+      <div id="bottom">
+        <button id="tlBtn" class="on">タイムライン</button>
+        <label>拡大 <input type="range" id="zoom" min="10" max="200" value="50"></label><span id="zoomVal">50px/秒</span>
+        <span class="sp"></span>
+        <button id="pagesBtn">ページ</button>
+        <span id="tPair">0:00 / 0:00</span>
+        <button id="full">全画面</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="filePick" hidden multiple>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k in e && k !== "list") e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
+  return e;
+}
+const uid = () => Math.random().toString(36).slice(2, 10);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const ICONS = {
+  plus:'<path d="M12 5v14M5 12h14"/>', home:'<path d="M4 11l8-7 8 7v9H4z"/>',
+  folder:'<path d="M3 7h6l2 2h10v10H3z"/>', tpl:'<path d="M4 4h16v16H4zM10 4v16M10 12h10"/>',
+  shape:'<circle cx="7" cy="7" r="3.5"/><path d="M14 4h6v6h-6zM7 14l4 7H3zM15 15l5 5M20 15l-5 5"/>',
+  text:'<path d="M5 6h14M12 6v13"/>', upload:'<path d="M7 18a4 4 0 010-8 6 6 0 0111-1 4.5 4.5 0 01-1 9M12 19v-8M9 14l3-3 3 3"/>',
+  brand:'<path d="M4 8h16v12H4zM7 8l1-4h8l1 4M9 14a3 3 0 016 0"/>',
+  apps:'<path d="M4 4h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM17 4v6M14 7h6"/>',
+  tool:'<path d="M4 20l4-1L19 8l-3-3L5 16zM13 20h7"/>'
+};
+function railButton(icon, label, onclick){
+  const b = h("button", {type:"button", onclick});
+  b.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[icon] + "</svg>";
+  b.append(label);
+  return b;
+}
+let toastTimer;
+function toast(msg){
+  $("toast")?.remove(); clearTimeout(toastTimer);
+  document.body.append(h("div", {id:"toast", role:"status"}, msg));
+  toastTimer = setTimeout(() => $("toast")?.remove(), 4500);
+}
+function modal(title, body, buttons){
+  const close = () => m.remove();
+  const m = h("div", {class:"modal"}, h("div", {}, h("h2", {}, title), body,
+    h("div", {class:"row"}, buttons.map(([label, fn, cls]) => h("button", {class:cls || "", onclick:() => { close(); fn && fn(); }}, label)))));
+  document.body.append(m);
+  return close;
+}
+
+/* ---------- storage (IndexedDB, memory fallback) ---------- */
+const mem = {projects:new Map(), media:new Map()};
+let dbp;
+function db(){
+  dbp ||= new Promise(res => {
+    try {
+      const r = indexedDB.open("ministudio", 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore("projects", {keyPath:"id"}); r.result.createObjectStore("media", {keyPath:"id"}); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+    } catch { res(null); }
+  });
+  return dbp;
+}
+async function store(name, op, arg){
+  const d = await db();
+  if (!d) {
+    if (op === "put") return mem[name].set(arg.id, structuredClone(arg));
+    if (op === "delete") return mem[name].delete(arg);
+    if (op === "get") return mem[name].get(arg);
+    return [...mem[name].values()];
+  }
+  return new Promise((res, rej) => {
+    const tx = d.transaction(name, op === "put" || op === "delete" ? "readwrite" : "readonly");
+    const rq = tx.objectStore(name)[op](arg);
+    tx.oncomplete = () => res(rq.result);
+    tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+}
+
+/* ---------- media ---------- */
+const media = new Map(); // id -> {kind,name,url,el,buffer,peaks,duration,thumb}
+let actx, master;
+function audio(){
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain();
+    master.connect(actx.destination);
+  }
+  return actx;
+}
+function once(el, ev){ return new Promise((res, rej) => { el.addEventListener(ev, res, {once:true}); el.addEventListener("error", () => rej(new Error("読み込めない形式です")), {once:true}); }); }
+function thumbOf(src, sw, sh){
+  const c = h("canvas", {width:Math.round(70 * sw / sh) || 70, height:70});
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .7);
+}
+async function loadMedia(id){
+  if (media.has(id)) return media.get(id);
+  const rec = await store("media", "get", id);
+  if (!rec) return null;
+  const m = {id, kind:rec.kind, name:rec.name, url:URL.createObjectURL(rec.blob)};
+  if (rec.kind === "image") {
+    m.el = new Image(); const p = once(m.el, "load"); m.el.src = m.url; await p;
+    m.thumb = thumbOf(m.el, m.el.naturalWidth, m.el.naturalHeight);
+  } else if (rec.kind === "video") {
+    m.el = h("video", {preload:"auto", playsInline:true});
+    const p = once(m.el, "loadeddata"); m.el.src = m.url; await p;
+    m.duration = m.el.duration;
+    m.thumb = thumbOf(m.el, m.el.videoWidth, m.el.videoHeight);
+    m.el.addEventListener("seeked", () => { if (!playing) render(); });
+    audio().createMediaElementSource(m.el).connect(master);
+  } else {
+    m.buffer = await audio().decodeAudioData(await rec.blob.arrayBuffer());
+    m.duration = m.buffer.duration;
+    const data = m.buffer.getChannelData(0), n = 600, step = Math.max(1, Math.floor(data.length / n));
+    m.peaks = Array.from({length:n}, (_, i) => { let p = 0; for (let j = i * step; j < (i + 1) * step && j < data.length; j += 16) p = Math.max(p, Math.abs(data[j])); return p; });
+  }
+  media.set(id, m);
+  return m;
+}
+async function addMediaFile(file, kind){
+  kind ||= file.type.split("/")[0];
+  if (!["image","video","audio"].includes(kind)) throw new Error("画像・動画・音声のファイルを選んでください");
+  const id = uid();
+  await store("media", "put", {id, kind, name:file.name || "素材", blob:file});
+  return loadMedia(id);
+}
+function pickFiles(accept){
+  return new Promise(res => {
+    const f = $("filePick");
+    f.value = ""; f.accept = accept;
+    f.onchange = () => res([...f.files]);
+    f.click();
+  });
+}
+/* short original loop, generated in the browser */
+function sampleWav(seconds, style = "pop", label = "サンプル"){
+  const rate = 22050, n = Math.floor(rate * seconds), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+  const notes = style === "calm" ? [262, 330, 392, 330, 294, 349, 440, 349] : style === "beat" ? [220, 220, 330, 220, 294, 220, 392, 330] : [392, 494, 587, 659, 587, 494, 440, 523];
+  const len = style === "calm" ? .5 : .25, decay = style === "calm" ? 4 : 12, noise = style === "beat" ? .7 : style === "calm" ? 0 : .25;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate, beat = t % len, f = notes[Math.floor(t / len) % notes.length], bass = notes[Math.floor(t / 2) % notes.length] / 4;
+    const s = .28 * Math.sin(2 * Math.PI * f * t) * Math.exp(-beat * decay) + .16 * Math.sin(2 * Math.PI * bass * t) + (t % .5 < .03 ? (Math.random() - .5) * noise : 0);
+    v.setInt16(44 + i * 2, clamp(s, -1, 1) * 32767, true);
+  }
+  return new File([buf], label + "BGM.wav", {type:"audio/wav"});
+}
+
+/* ---------- model ---------- */
+const FORMATS = {
+  reel:["縦型リール動画",1080,1920], short:["ショート動画",1080,1920], story:["ストーリー",1080,1920],
+  post:["正方形の投稿",1080,1080], card:["名刺",1050,600], wide:["横長動画",1920,1080], portrait:["縦長の投稿",1080,1350]
+};
+const newClip = (o = {}) => ({id:uid(), type:"color", color:"#334155", color2:"#0f172a", mediaId:null, dur:3, trim:0, volume:1, transition:"none", fit:"cover", ...o});
+function newItem(type, o = {}){
+  const base = {id:uid(), type, start:0, dur:3, x:.5, y:.5, w:.8, h:.2, rot:0, opacity:1, anim:"none", color:"#ffffff"};
+  if (type === "text") Object.assign(base, {text:"テキスト", size:.07, font:"gothic", bold:true, stroke:"#000000", strokeW:0, align:"center", bg:"#000000", bgOn:false});
+  if (type === "shape") Object.assign(base, {shape:"rect", color:"#dc2626", w:.4, h:.1});
+  return {...base, ...o};
+}
+function blank(kind){
+  const [label, w, hh] = FORMATS[kind];
+  return {id:uid(), name:"名称未設定の" + label, kind, w, h:hh, clips:[newClip({color:"#ffffff", color2:"#ffffff", dur:5})], items:[], audios:[], updated:Date.now(), thumb:""};
+}
+const txt = (text, start, dur, y, size, o) => newItem("text", {text, start, dur, y, size, h:size * 1.6, ...o});
+const TEMPLATES = [
+  {name:"お店紹介リール", kind:"reel", tags:"お店", make(p){
+    const cols = [["#b45309","#451a03"],["#c2410c","#7c2d12"],["#a16207","#422006"],["#9a3412","#431407"],["#0f766e","#134e4a"]];
+    p.clips = cols.map(([a,b]) => newClip({color:a, color2:b, dur:3.2, transition:"fade"}));
+    p.items = [
+      newItem("shape", {shape:"pill", start:0, dur:3.2, y:.29, w:.72, h:.075}),
+      txt("地域の名前", 0, 3.2, .29, .08),
+      txt("おすすめの\nお店紹介", 0, 3.2, .43, .13, {strokeW:.18, stroke:"#3f0d0d", h:.18, anim:"pop"}),
+      txt("ひと言の紹介文を入れる", 0, 3.2, .57, .05, {strokeW:.2, stroke:"#3f0d0d"}),
+      txt("お店の雰囲気を紹介", 3.2, 3.2, .8, .065, {strokeW:.2, anim:"slide"}),
+      txt("おすすめの商品", 6.4, 3.2, .8, .065, {strokeW:.2, anim:"slide"}),
+      txt("場所と営業時間", 9.6, 3.2, .8, .065, {strokeW:.2, anim:"slide"}),
+      txt("最高でした！", 12.8, 3.2, .4, .12, {strokeW:.15, anim:"pop"}),
+      txt("ぜひ行ってみて", 12.8, 3.2, .55, .075, {bgOn:true, bg:"#0f172a"}),
+      newItem("shape", {shape:"sparkle", color:"#fde047", start:12.8, dur:3.2, x:.8, y:.27, w:.16, h:.09, anim:"pop"})
+    ];
+  }},
+  {name:"セール告知", kind:"post", tags:"お店 セール", make(p){
+    p.clips = [newClip({color:"#1f2937", color2:"#030712", dur:5})];
+    p.items = [txt("PREMIUM\nSALE", 0, 5, .4, .16, {font:"mincho", h:.34}), txt("期間限定の特別価格", 0, 5, .68, .055),
+      newItem("shape", {shape:"line", color:"#f59e0b", dur:5, y:.77, w:.5, h:.012}), txt("お店の名前", 0, 5, .87, .045)];
+  }},
+  {name:"旅の思い出", kind:"story", tags:"旅行", make(p){
+    p.clips = [["#0ea5e9","#166534"],["#f97316","#7c3aed"],["#1d4ed8","#0f172a"]].map(([a,b]) => newClip({color:a, color2:b, dur:3, transition:"slide"}));
+    p.items = [txt("旅", 0, 9, .45, .26, {font:"mincho", h:.2}), txt("Travel memories", 0, 9, .6, .06, {font:"mincho", bold:false})];
+  }},
+  {name:"クリスマス", kind:"reel", tags:"クリスマス", make(p){
+    p.clips = [newClip({color:"#166534", color2:"#052e16", dur:5})];
+    p.items = [newItem("shape", {shape:"star", color:"#fde047", dur:5, y:.18, w:.3, h:.17, anim:"pop"}), txt("MERRY\nCHRISTMAS", 0, 5, .46, .12, {font:"mincho", color:"#fee2e2", strokeW:.18, stroke:"#991b1b", h:.2}),
+      txt("すてきな冬をお過ごしください", 0, 5, .66, .052), ...[[.18,.3],[.83,.36],[.22,.8],[.78,.84]].map(([x,y]) => newItem("shape", {shape:"sparkle", color:"#ffffff", dur:5, x, y, w:.09, h:.05, anim:"fade"}))];
+  }},
+  {name:"お誕生日", kind:"post", tags:"誕生日", make(p){
+    p.clips = [newClip({color:"#fbcfe8", color2:"#a5b4fc", dur:5})];
+    p.items = [newItem("shape", {shape:"circle", color:"#ffffff", dur:5, y:.48, w:.82, h:.82}), txt("HAPPY\nBIRTHDAY", 0, 5, .43, .15, {color:"#be185d", font:"round", h:.32, anim:"pop"}),
+      txt("お名前さん、おめでとう！", 0, 5, .68, .058, {color:"#4338ca"})];
+  }},
+  {name:"カウントダウン", kind:"story", tags:"カウントダウン", make(p){
+    p.clips = ["#1e1b4b","#312e81","#4338ca","#be185d"].map((color, i) => newClip({color, color2:"#030712", dur:i < 3 ? 1.5 : 3, transition:"zoom"}));
+    p.items = ["3","2","1"].map((n, i) => txt(n, i * 1.5, 1.5, .5, .4, {h:.3, anim:"pop"})).concat(txt("スタート！", 4.5, 3, .5, .15, {anim:"pop"}));
+  }},
+  {name:"連休のお出かけ", kind:"reel", tags:"旅行 連休", make(p){
+    p.clips = [["#7dd3fc","#1e3a8a"],["#fdba74","#9d174d"]].map(([a,b]) => newClip({color:a, color2:b, dur:4, transition:"wipe"}));
+    p.items = [txt("3連休", 0, 4, .4, .2, {strokeW:.12, stroke:"#1e3a8a", h:.16, anim:"slide"}), txt("どこへ行く？", 0, 4, .55, .085), txt("おすすめスポット3選", 4, 4, .5, .08, {bgOn:true, bg:"#111827", anim:"slide"})];
+  }},
+  {name:"ランキング", kind:"reel", tags:"お店 ランキング", make(p){
+    p.clips = [newClip({color:"#fef3c7", color2:"#d97706", dur:5})];
+    p.items = [newItem("shape", {shape:"circle", color:"#b45309", dur:5, y:.2, w:.34, h:.19, anim:"pop"}), txt("No.1", 0, 5, .2, .1, {color:"#fef3c7"}),
+      newItem("shape", {shape:"pill", color:"#451a03", dur:5, y:.64, w:.86, h:.13}), txt("イチオシ商品の名前", 0, 5, .64, .075, {color:"#fde68a"})];
+  }},
+  {name:"シンプル名刺", kind:"card", tags:"名刺", make(p){
+    p.clips = [newClip({color:"#f8fafc", color2:"#e2e8f0", dur:3})];
+    p.items = [newItem("shape", {color:"#0f766e", x:.04, y:.5, w:.08, h:1}), txt("会社名・屋号", 0, 3, .24, .085, {color:"#0f766e", x:.55}),
+      txt("お名前", 0, 3, .48, .15, {color:"#0f172a", x:.55}), txt("mail@example.com\n000-0000-0000", 0, 3, .77, .065, {color:"#475569", x:.55, bold:false, h:.2})];
+  }}
+];
+const fromTemplate = t => { const p = blank(t.kind); p.name = t.name; t.make(p); return p; };
+
+/* ---------- timing ---------- */
+const clipStarts = p => { let t = 0; return p.clips.map(c => { const s = t; t += c.dur; return s; }); };
+const total = p => Math.max(.5, p.clips.reduce((a, c) => a + c.dur, 0));
+
+/* ---------- drawing ---------- */
+const FONTS = {gothic:'"Hiragino Sans","Noto Sans JP",Meiryo,sans-serif', mincho:'"Hiragino Mincho ProN","Noto Serif JP",serif', round:'"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",Meiryo,sans-serif', mono:'ui-monospace,Menlo,monospace'};
+function drawClipBase(g, c, W, H){
+  const m = c.mediaId && media.get(c.mediaId);
+  if (c.type === "color" || !m) {
+    const gr = g.createLinearGradient(0, 0, W, H);
+    gr.addColorStop(0, c.color); gr.addColorStop(1, c.color2 || c.color);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H); return;
+  }
+  const sw = m.el.videoWidth || m.el.naturalWidth, sh = m.el.videoHeight || m.el.naturalHeight;
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  if (!sw) return;
+  const s = (c.fit === "contain" ? Math.min : Math.max)(W / sw, H / sh);
+  g.drawImage(m.el, (W - sw * s) / 2, (H - sh * s) / 2, sw * s, sh * s);
+}
+function wrapLines(g, text, max){
+  const out = [];
+  for (const para of text.split("\n")) {
+    let line = "";
+    for (const ch of para) {
+      if (line && g.measureText(line + ch).width > max) { out.push(line); line = ch; } else line += ch;
+    }
+    out.push(line);
+  }
+  return out;
+}
+function drawItem(g, it, t, W, H, animate){
+  let alpha = it.opacity, dy = 0, sc = 1;
+  const k = animate ? clamp((t - it.start) / .45, 0, 1) : 1;
+  if (it.anim === "fade") alpha *= k;
+  if (it.anim === "slide") { alpha *= k; dy = (1 - k) * H * .06; }
+  if (it.anim === "pop") { alpha *= k; sc = k < .7 ? .6 + k / .7 * .5 : 1.1 - (k - .7) / .3 * .1; }
+  const w = it.w * W, hh = it.h * H;
+  g.save();
+  g.globalAlpha = alpha;
+  g.translate(it.x * W, it.y * H + dy);
+  g.rotate(it.rot * Math.PI / 180);
+  g.scale(sc, sc);
+  if (it.flipX || it.flipY) g.scale(it.flipX ? -1 : 1, it.flipY ? -1 : 1);
+  if (it.type === "image") {
+    const m = media.get(it.mediaId);
+    if (m) {
+      const iw = m.el.naturalWidth, ih = m.el.naturalHeight, cl = it.cl || 0, ct = it.ct || 0;
+      const sw = iw * Math.max(.05, 1 - cl - (it.cr || 0)), sh = ih * Math.max(.05, 1 - ct - (it.cb || 0));
+      let src = m.el, sx = iw * cl, sy = ih * ct, cw = sw, ch = sh;
+      if (it.erase?.length) {
+        const k = Math.min(1, 1600 / Math.max(sw, sh));
+        src = h("canvas", {width:Math.max(1, Math.round(sw * k)), height:Math.max(1, Math.round(sh * k))});
+        const o = src.getContext("2d"); o.drawImage(m.el, sx, sy, sw, sh, 0, 0, src.width, src.height);
+        o.globalCompositeOperation = "destination-out";
+        for (const st of it.erase) strokePath(o, st.pts, src.width, src.height, 0, 0, st.w * src.width, "#000");
+        sx = sy = 0; cw = src.width; ch = src.height;
+      }
+      const radius = (it.radius || 0) * Math.min(w, hh);
+      g.save(); g.beginPath(); g.roundRect(-w / 2, -hh / 2, w, hh, radius); g.clip(); g.drawImage(src, sx, sy, cw, ch, -w / 2, -hh / 2, w, hh); g.restore();
+      if (it.borderW > 0) { g.lineWidth = it.borderW * Math.min(W, H); g.strokeStyle = it.borderColor || "#ffffff"; g.beginPath(); g.roundRect(-w / 2, -hh / 2, w, hh, radius); g.stroke(); }
+    }
+  } else if (it.type === "draw") {
+    for (const st of it.strokes) strokePath(g, st.pts, w, hh, -w / 2, -hh / 2, st.w * W, st.c);
+  } else if (it.type === "shape") {
+    g.fillStyle = it.color; g.beginPath();
+    if (it.shape === "circle") g.ellipse(0, 0, w / 2, hh / 2, 0, 0, Math.PI * 2);
+    else if (it.shape === "triangle") { g.moveTo(0, -hh / 2); g.lineTo(w / 2, hh / 2); g.lineTo(-w / 2, hh / 2); }
+    else if (it.shape === "star" || it.shape === "sparkle") {
+      const n = it.shape === "star" ? 5 : 4, inner = it.shape === "star" ? .45 : .22;
+      for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? inner : 1; g.lineTo(Math.cos(a) * r * w / 2, Math.sin(a) * r * hh / 2); }
+    } else g.roundRect(-w / 2, -hh / 2, w, hh, it.shape === "rect" ? (it.radius || 0) * Math.min(w, hh) : Math.min(w, hh) / 2);
+    g.closePath(); g.fill();
+    if (it.borderW > 0) { g.lineWidth = it.borderW * Math.min(W, H); g.strokeStyle = it.borderColor || "#ffffff"; g.stroke(); }
+  } else {
+    const size = it.size * Math.min(W, H * .6), lh = size * 1.25;
+    g.font = (it.bold ? "800 " : "400 ") + size + "px " + FONTS[it.font];
+    g.textBaseline = "middle"; g.textAlign = it.align;
+    const lines = wrapLines(g, it.text.replaceAll("{page}", pageNo).replaceAll("{pages}", pageCount), w), x = it.align === "left" ? -w / 2 : it.align === "right" ? w / 2 : 0;
+    if (it.bgOn) {
+      const mw = Math.max(...lines.map(l => g.measureText(l).width)) + size;
+      const bx = it.align === "left" ? x - size / 2 : it.align === "right" ? x - mw + size / 2 : -mw / 2;
+      g.fillStyle = it.bg; g.beginPath(); g.roundRect(bx, -lines.length * lh / 2 - size * .15, mw, lines.length * lh + size * .3, size * .3); g.fill();
+    }
+    lines.forEach((l, i) => {
+      const y = (i - (lines.length - 1) / 2) * lh;
+      if (it.strokeW > 0) { g.lineJoin = "round"; g.lineWidth = size * it.strokeW; g.strokeStyle = it.stroke; g.strokeText(l, x, y); }
+      g.fillStyle = it.color; g.fillText(l, x, y);
+    });
+  }
+  g.restore();
+}
+function strokePath(g, pts, w, hh, ox, oy, width, color){
+  g.strokeStyle = color; g.lineWidth = Math.max(1, width); g.lineCap = g.lineJoin = "round"; g.beginPath();
+  pts.forEach(([u, v], i) => g[i ? "lineTo" : "moveTo"](ox + u * w, oy + v * hh));
+  if (pts.length === 1) g.lineTo(ox + pts[0][0] * w + .1, oy + pts[0][1] * hh);
+  g.stroke();
+}
+const TD = .5;
+let tmp, pageNo = 1, pageCount = 1;
+function paint(g, p, t, W, H, animate = true){
+  const starts = clipStarts(p);
+  let i = starts.findLastIndex(s => t >= s - 1e-6);
+  i = clamp(i, 0, p.clips.length - 1);
+  const c = p.clips[i], prev = p.clips[i - 1], into = t - starts[i];
+  pageNo = i + 1; pageCount = p.clips.length;
+  if (animate && prev && prev.transition !== "none" && into < TD) {
+    const k = into / TD;
+    drawClipBase(g, prev, W, H);
+    tmp ||= document.createElement("canvas");
+    if (tmp.width !== W || tmp.height !== H) { tmp.width = W; tmp.height = H; }
+    drawClipBase(tmp.getContext("2d"), c, W, H);
+    g.save();
+    if (prev.transition === "fade") { g.globalAlpha = k; g.drawImage(tmp, 0, 0); }
+    else if (prev.transition === "slide") g.drawImage(tmp, W * (1 - k), 0);
+    else if (prev.transition === "wipe") { g.beginPath(); g.rect(0, 0, W * k, H); g.clip(); g.drawImage(tmp, 0, 0); }
+    else { const s = 1.4 - .4 * k; g.globalAlpha = k; g.drawImage(tmp, W * (1 - s) / 2, H * (1 - s) / 2, W * s, H * s); }
+    g.restore();
+  } else drawClipBase(g, c, W, H);
+  for (const it of p.items) if (t >= it.start && t < it.start + it.dur) drawItem(g, it, t, W, H, animate);
+}
+
+/* ---------- editor state ---------- */
+let P = null, T = 0, playing = false, looping = false, sel = null, pps = 50, viewOnly = false, exporting = null;
+let tool = null, pen = {c:"#ef4444", w:.012}, styleClip = null;
+let undoStack = [], redoStack = [], lastSnap = "", saveTimer;
+const canvas = $("stage"), ctx = canvas.getContext("2d");
+const snap = () => JSON.stringify({name:P.name, kind:P.kind, w:P.w, h:P.h, clips:P.clips, items:P.items, audios:P.audios});
+function commit(){
+  const s = snap();
+  if (s !== lastSnap) { undoStack.push(lastSnap); if (undoStack.length > 80) undoStack.shift(); redoStack = []; lastSnap = s; }
+  clearTimeout(saveTimer); saveTimer = setTimeout(save, 500);
+  refresh();
+}
+async function save(){
+  clearTimeout(saveTimer);
+  if (!P) return;
+  const c = h("canvas", {width:Math.round(240 * P.w / Math.max(P.w, P.h)), height:Math.round(240 * P.h / Math.max(P.w, P.h))});
+  paint(c.getContext("2d"), P, Math.min(1, total(P) - .01), c.width, c.height, false);
+  P.thumb = c.toDataURL("image/jpeg", .8); P.updated = Date.now();
+  try { await store("projects", "put", P); } catch { toast("保存できませんでした。ブラウザの保存容量を確認してください。"); }
+}
+function history(from, to){
+  if (!from.length) return;
+  pause(); to.push(lastSnap); lastSnap = from.pop(); Object.assign(P, JSON.parse(lastSnap)); sel = null;
+  clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); refresh();
+}
+const find = () => sel && (sel.list === "clips" ? P.clips : sel.list === "audios" ? P.audios : P.items).find(x => x.id === sel.id);
+function select(list, id){ sel = id ? {list, id} : null; refresh(); }
+
+/* ---------- playback ---------- */
+let t0 = 0, raf = 0, sources = [];
+function startAudio(from){
+  const a = audio(); a.resume();
+  for (const au of P.audios) {
+    const m = media.get(au.mediaId);
+    const end = Math.min(au.start + au.dur, total(P));
+    if (!m || end <= from) continue;
+    const src = a.createBufferSource(), gain = a.createGain();
+    src.buffer = m.buffer; src.connect(gain); gain.connect(master);
+    const delay = Math.max(0, au.start - from), skip = Math.max(0, from - au.start), now = a.currentTime;
+    const playFor = end - Math.max(from, au.start);
+    gain.gain.setValueAtTime(au.volume, now);
+    if (au.fade > 0) {
+      const fadeStart = Math.max(now + delay, now + (end - au.fade - from));
+      gain.gain.setValueAtTime(au.volume, fadeStart);
+      gain.gain.linearRampToValueAtTime(0, now + (end - from));
+    }
+    src.start(now + delay, au.offset + skip, playFor);
+    sources.push(src);
+  }
+}
+function syncVideos(){
+  const starts = clipStarts(P);
+  const active = new Set();
+  P.clips.forEach((c, i) => {
+    const m = c.type === "video" && media.get(c.mediaId);
+    if (!m || T < starts[i] || T >= starts[i] + c.dur) return;
+    active.add(m.el);
+    const want = Math.min(c.trim + T - starts[i], m.duration - .05);
+    m.el.volume = clamp(c.volume, 0, 1);
+    if (playing) {
+      if (Math.abs(m.el.currentTime - want) > .3) m.el.currentTime = want;
+      if (m.el.paused) m.el.play().catch(() => {});
+    } else if (Math.abs(m.el.currentTime - want) > .03) m.el.currentTime = want;
+  });
+  for (const m of media.values()) if (m.kind === "video" && !active.has(m.el) && !m.el.paused) m.el.pause();
+}
+function play(){
+  if (!P || playing) return;
+  if (T >= total(P) - .05) T = 0;
+  playing = true; $("play").textContent = "❚❚";
+  t0 = performance.now() / 1000 - T;
+  startAudio(T);
+  const tick = () => {
+    if (!playing) return;
+    T = performance.now() / 1000 - t0;
+    if (T >= total(P)) {
+      if (exporting) return exporting.done();
+      if (looping) { pause(); T = 0; return play(); }
+      T = total(P) - .001; return pause();
+    }
+    syncVideos(); render(); raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+function pause(){
+  playing = false; cancelAnimationFrame(raf); $("play").textContent = "▶";
+  sources.forEach(s => { try { s.stop(); } catch {} s.disconnect(); }); sources = [];
+  for (const m of media.values()) if (m.kind === "video") m.el.pause();
+  if (P) render();
+}
+function seek(t){ const was = playing; if (was) pause(); T = clamp(t, 0, total(P) - .001); syncVideos(); render(); if (was) play(); }
+
+/* ---------- render ---------- */
+function fitStage(){
+  if (!P || $("editor").hidden) return;
+  const wrap = $("stageWrap"), s = Math.max(.02, Math.min((wrap.clientWidth - 28) / P.w, (wrap.clientHeight - 28) / P.h));
+  const box = $("stageBox"); box.style.width = P.w * s + "px"; box.style.height = P.h * s + "px";
+  if (!exporting) {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.max(2, Math.round(P.w * s * d)); canvas.height = Math.max(2, Math.round(P.h * s * d));
+  }
+  render();
+}
+function render(){
+  if (!P) return;
+  paint(ctx, P, T, canvas.width, canvas.height, playing);
+  drawSel();
+  $("tNow").textContent = fmt(T); $("tAll").textContent = fmt(total(P));
+  $("tPair").textContent = fmt(T) + " / " + fmt(total(P));
+  $("playhead").style.left = 12 + T * pps + "px";
+}
+const HANDLES = {nw:[0,0], ne:[100,0], sw:[0,100], se:[100,100], w:[0,50], e:[100,50], n:[50,0], s:[50,100], rot:[50,100]};
+function drawSel(){
+  const box = $("selbox"), it = sel?.list === "items" && find();
+  box.hidden = !it || playing || viewOnly || !!tool || !!exporting || T < it.start || T >= it.start + it.dur;
+  if (box.hidden) return;
+  Object.assign(box.style, {left:(it.x - it.w / 2) * 100 + "%", top:(it.y - it.h / 2) * 100 + "%", width:it.w * 100 + "%", height:it.h * 100 + "%", transform:`rotate(${it.rot}deg)`});
+  if (!box.childElementCount) for (const [name, [x, y]] of Object.entries(HANDLES)) {
+    const e = h("i", {class:name === "rot" ? "rot" : name.length === 1 ? "side" + (name === "n" || name === "s" ? " v" : "") : "", "data-h":name, onpointerdown:ev => { ev.stopPropagation(); ev.preventDefault(); startTransform(ev, name); }}, name === "rot" ? "↻" : "");
+    e.style.left = x + "%"; e.style.top = name === "rot" ? "calc(100% + 28px)" : y + "%";
+    box.append(e);
+  }
+  for (const e of box.children) e.hidden = !!it.locked;
+}
+function startTransform(e, mode, moveOnly){
+  const hit = find(); if (!hit || hit.locked || viewOnly) return;
+  document.activeElement?.blur(); pause();
+  const r = canvas.getBoundingClientRect(), {x, y, w, h:hh, size, rot} = hit;
+  const cx = x * r.width, cy = y * r.height, px = e.clientX - r.left, py = e.clientY - r.top;
+  const startDist = Math.max(1, Math.hypot(px - cx, py - cy)), startAngle = Math.atan2(py - cy, px - cx);
+  drag(e, (dx, dy) => {
+    if (mode === "move") {
+      hit.x = x + dx / r.width; hit.y = y + dy / r.height;
+      if (Math.abs(hit.x - .5) < .015) hit.x = .5;
+      if (Math.abs(hit.y - .5) < .01) hit.y = .5;
+    } else if (mode === "rot") {
+      let deg = rot + (Math.atan2(py + dy - cy, px + dx - cx) - startAngle) * 180 / Math.PI;
+      deg = ((deg % 360) + 540) % 360 - 180;
+      const near = Math.round(deg / 90) * 90;
+      hit.rot = Math.round(Math.abs(deg - near) < 4 ? near : deg);
+    } else if (mode.length === 2) {
+      const k = Math.max(.1, Math.hypot(px + dx - cx, py + dy - cy) / startDist);
+      hit.w = w * k; hit.h = hh * k;
+      if (hit.type === "text") hit.size = clamp(size * k, .02, .5);
+    } else {
+      const a = -hit.rot * Math.PI / 180, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+      if (mode === "e" || mode === "w") hit.w = Math.max(.04, w + (mode === "e" ? 2 : -2) * lx / r.width);
+      else hit.h = Math.max(.01, hh + (mode === "s" ? 2 : -2) * ly / r.height);
+    }
+    render();
+  }, moved => { if (moved) commit(); });
+}
+function drawFloat(){
+  const box = $("float"), o = find();
+  box.hidden = !o || viewOnly; box.replaceChildren();
+  if (box.hidden) return;
+  const b = (label, fn, cls) => h("button", {class:cls || "", onclick:fn}, label);
+  if (sel.list === "clips" || o.type === "image") box.append(b("置き換え", () => replaceClip(o)));
+  box.append(b("⏱ " + o.dur.toFixed(1) + "秒", () => {
+    const input = h("input", {type:"number", min:.3, max:600, step:.1, value:o.dur});
+    modal("表示する長さ（秒）", input, [["キャンセル"], ["決定", () => { const v = +input.value; if (v >= .3) { o.dur = round(Math.min(v, 600)); commit(); } }, "primary"]]);
+  }));
+  box.append(b(o.locked ? "ロック解除" : "ロック", () => { o.locked = !o.locked; commit(); }, o.locked ? "on" : ""), b("複製", duplicate), b("削除", remove));
+}
+function refresh(){
+  if (!P) return;
+  $("pname").value = P.name; $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
+  T = clamp(T, 0, total(P) - .001);
+  drawTimeline(); drawProps(); drawFloat(); fitStage(); syncVideos();
+}
+
+/* ---------- timeline ---------- */
+function drag(e, onMove, onEnd){
+  const x0 = e.clientX, y0 = e.clientY;
+  let moved = false;
+  const move = ev => { const dx = ev.clientX - x0, dy = ev.clientY - y0; if (!moved && Math.hypot(dx, dy) < 3) return; moved = true; onMove(dx, dy, ev); };
+  const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); onEnd && onEnd(moved); };
+  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+}
+const round = v => Math.round(v * 10) / 10;
+function block(list, obj, left, cls, label){
+  const el = h("div", {class:"block " + cls + (sel?.id === obj.id ? " sel" : "")}, label);
+  el.style.left = left * pps + "px"; el.style.width = Math.max(14, obj.dur * pps) + "px";
+  const place = () => { if (list !== "clips") el.style.left = obj.start * pps + "px"; el.style.width = Math.max(14, obj.dur * pps) + "px"; };
+  const handle = side => h("div", {class:"handle " + side, onpointerdown(e){
+    e.stopPropagation(); e.preventDefault();
+    if (viewOnly || obj.locked) return;
+    pause(); const {start, dur, trim, offset} = obj;
+    const m = media.get(obj.mediaId);
+    drag(e, dx => {
+      let d = dx / pps;
+      if (side === "r") {
+        let max = 600;
+        if (list === "audios" && m) max = m.duration - obj.offset;
+        if (list === "clips" && obj.type === "video" && m) max = m.duration - obj.trim;
+        obj.dur = clamp(round(dur + d), .3, max);
+      } else if (list === "clips") {
+        d = clamp(d, obj.type === "video" ? -trim : -600, dur - .3);
+        obj.dur = round(dur - d); if (obj.type === "video") obj.trim = round(trim + d);
+      } else {
+        d = clamp(d, list === "audios" ? -Math.min(start, offset) : -start, dur - .3);
+        obj.start = round(start + d); obj.dur = round(dur - d); if (list === "audios") obj.offset = round(offset + d);
+      }
+      place(); render();
+    }, moved => moved ? commit() : select(list, obj.id));
+  }});
+  el.append(handle("l"), handle("r"));
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault(); document.activeElement?.blur(); pause();
+    const start = obj.start;
+    drag(e, dx => {
+      if (viewOnly || obj.locked) return;
+      if (list === "clips") { el.style.transform = `translateX(${dx}px)`; el.style.zIndex = 5; }
+      else { obj.start = round(clamp(start + dx / pps, 0, 600)); place(); render(); }
+    }, moved => {
+      sel = {list, id:obj.id};
+      if (moved && !viewOnly && !obj.locked && list === "clips") {
+        const starts = clipStarts(P), from = P.clips.indexOf(obj);
+        const centre = parseFloat(el.style.left) / pps + obj.dur / 2 + (parseFloat(el.style.transform.slice(11)) || 0) / pps;
+        P.clips.splice(from, 1);
+        let to = 0; starts.forEach((s, i) => { if (i !== from && centre > s + (P.clips[i > from ? i - 1 : i].dur) / 2) to++; });
+        P.clips.splice(to, 0, obj);
+      }
+      if (moved && !viewOnly && !obj.locked) commit();
+      else {
+        const s = list === "clips" ? clipStarts(P)[P.clips.indexOf(obj)] : obj.start;
+        if (T < s || T >= s + obj.dur) T = Math.min(s + Math.min(.5, obj.dur / 2), total(P) - .001);
+        refresh();
+      }
+    });
+  });
+  return el;
+}
+const TRANS = {none:"なし", fade:"フェード", slide:"スライド", wipe:"ワイプ", zoom:"ズーム"};
+function drawTimeline(){
+  const dur = total(P), end = Math.max(dur, ...P.items.map(i => i.start + i.dur), ...P.audios.map(a => a.start + a.dur));
+  const width = Math.max($("timeline").clientWidth - 24, (end + 4) * pps);
+  $("tlInner").style.width = width + 12 + "px";
+  const ruler = $("ruler"); ruler.replaceChildren();
+  const step = pps >= 80 ? 1 : pps >= 35 ? 2 : pps >= 18 ? 5 : 10;
+  for (let s = 0; s * pps < width; s += step) { const m = h("span", {}, s + "秒"); m.style.left = 12 + s * pps + "px"; ruler.append(m); }
+  const rows = [];
+  for (const it of P.items) {
+    let row = rows.find(r => r.every(o => it.start >= o.start + o.dur - .01 || it.start + it.dur <= o.start + .01));
+    if (!row) rows.push(row = []);
+    row.push(it);
+  }
+  const tracks = $("tracks"); tracks.replaceChildren();
+  for (const row of rows.slice().reverse())
+    tracks.append(h("div", {class:"track"}, row.map(it => block("items", it, it.start, it.type === "text" ? "" : "shape",
+      it.type === "text" ? it.text.replace(/\n/g, " ") : it.type === "image" ? "画像" : it.type === "draw" ? "手書き" : "図形"))));
+  const starts = clipStarts(P), v = h("div", {class:"track video"});
+  P.clips.forEach((c, i) => {
+    const m = media.get(c.mediaId);
+    const el = block("clips", c, starts[i], "clip", h("em", {}, c.dur.toFixed(1) + "秒"));
+    if (m?.thumb) el.style.backgroundImage = `url(${m.thumb})`;
+    else el.style.background = `linear-gradient(135deg,${c.color},${c.color2 || c.color})`;
+    v.append(el);
+    if (i < P.clips.length - 1) {
+      const b = h("button", {class:"trans" + (c.transition !== "none" ? " on" : ""), title:"切り替え効果: " + TRANS[c.transition], onclick(){
+        if (viewOnly) return;
+        const keys = Object.keys(TRANS); c.transition = keys[(keys.indexOf(c.transition) + 1) % keys.length];
+        toast("切り替え効果: " + TRANS[c.transition]); commit();
+      }}, "⋈");
+      b.style.left = starts[i + 1] * pps + "px"; v.append(b);
+    }
+  });
+  const add = h("button", {id:"addClip", title:"ページを追加", onclick:addPage}, "+");
+  add.style.left = dur * pps + 10 + "px"; v.append(add); tracks.append(v);
+  for (const au of P.audios) {
+    const m = media.get(au.mediaId), c = h("canvas", {width:600, height:40});
+    if (m) {
+      const g = c.getContext("2d"); g.fillStyle = "#d8ccff";
+      for (let x = 0; x < 600; x += 3) {
+        const i = Math.floor((au.offset + x / 600 * au.dur) / m.duration * m.peaks.length), a = Math.max(1, (m.peaks[i] || 0) * 38);
+        g.fillRect(x, 20 - a / 2, 2, a);
+      }
+    }
+    tracks.append(h("div", {class:"track audio"}, block("audios", au, au.start, "audio", c)));
+  }
+}
+function addPage(){
+  if (viewOnly) return;
+  const last = P.clips[P.clips.length - 1];
+  const c = newClip({color:last.color, color2:last.color2}); P.clips.push(c); sel = {list:"clips", id:c.id}; T = total(P) - 1.5; commit();
+}
+function remove(){
+  const o = find(); if (!o || viewOnly) return;
+  if (o.locked) return toast("ロックを解除してから削除してください");
+  if (sel.list === "clips" && P.clips.length === 1) return toast("最後の1ページは削除できません");
+  P[sel.list].splice(P[sel.list].indexOf(o), 1); sel = null; commit();
+}
+function duplicate(){
+  const o = find(); if (!o || viewOnly) return;
+  const c = {...structuredClone(o), id:uid()};
+  if (sel.list === "items") { c.x += .03; c.y += .03; }
+  if (sel.list === "audios") c.start = round(o.start + o.dur);
+  P[sel.list].splice(P[sel.list].indexOf(o) + 1, 0, c); sel.id = c.id; commit();
+}
+function split(){
+  if (viewOnly) return;
+  const o = find(), list = sel?.list || "clips";
+  const starts = clipStarts(P);
+  const target = o || P.clips[starts.findLastIndex(s => T >= s)];
+  const s = list === "clips" ? starts[P.clips.indexOf(target)] : target.start, at = round(T - s);
+  if (at < .3 || target.dur - at < .3) return toast("分割する位置に再生ヘッドを移動してください");
+  const b = {...structuredClone(target), id:uid(), dur:round(target.dur - at)};
+  if (list === "clips") { b.trim = target.trim + at; target.transition = "none"; }
+  else b.start = round(target.start + at);
+  if (list === "audios") { b.offset = target.offset + at; target.fade = 0; }
+  target.dur = at; P[list].splice(P[list].indexOf(target) + 1, 0, b); commit();
+}
+
+/* ---------- properties ---------- */
+function field(obj, key, label, type, extra = {}){
+  const scale = extra.scale || 1;
+  let input;
+  if (type === "select") input = h("select", {}, Object.entries(extra.options).map(([v, t]) => h("option", {value:v}, t)));
+  else input = h(type === "textarea" ? "textarea" : "input", type === "textarea" ? {} : {type, ...(extra.min != null ? {min:extra.min, max:extra.max, step:extra.step || 1} : {})});
+  if (type === "checkbox") input.checked = obj[key];
+  else input.value = typeof obj[key] === "number" ? Math.round(obj[key] * scale * 100) / 100 : obj[key];
+  const read = () => {
+    if (type === "checkbox") obj[key] = input.checked;
+    else if (type === "number" || type === "range") { if (input.value === "") return; obj[key] = clamp(+input.value, extra.min ?? -1e4, extra.max ?? 1e4) / scale; }
+    else obj[key] = input.value;
+  };
+  input.addEventListener("input", () => { read(); render(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); });
+  input.addEventListener("change", () => { read(); const s = snap(); if (s !== lastSnap) { undoStack.push(lastSnap); redoStack = []; lastSnap = s; } clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); drawTimeline(); render(); $("undo").disabled = false; });
+  return h("label", {}, label, input);
+}
+function drawProps(){
+  const box = $("props"); box.replaceChildren();
+  const o = find();
+  if (viewOnly) return box.append("閲覧モードです。編集するには上の「閲覧モード」を押してください。");
+  if (!o) return box.append("文字やクリップを選ぶと、ここで編集できます。");
+  const add = (...els) => box.append(...els);
+  if (sel.list === "clips") {
+    add(field(o, "dur", "長さ(秒)", "number", {min:.3, max:600, step:.1}));
+    if (o.type === "color") add(field(o, "color", "色1", "color"), field(o, "color2", "色2", "color"));
+    else add(field(o, "fit", "配置", "select", {options:{cover:"画面いっぱい", contain:"全体を表示"}}));
+    if (o.type === "video") add(field(o, "volume", "音量", "range", {min:0, max:100, scale:100}));
+    add(h("button", {onclick:() => replaceClip(o)}, "写真・動画に差し替え"));
+    if (P.clips.indexOf(o) < P.clips.length - 1) add(field(o, "transition", "次への切り替え", "select", {options:TRANS}));
+  } else if (sel.list === "audios") {
+    add(field(o, "volume", "音量", "range", {min:0, max:100, scale:100}), field(o, "start", "開始(秒)", "number", {min:0, max:600, step:.1}),
+      field(o, "dur", "長さ(秒)", "number", {min:.3, max:600, step:.1}), field(o, "fade", "フェードアウト(秒)", "number", {min:0, max:10, step:.5}));
+  } else {
+    if (o.type === "text") add(field(o, "text", "", "textarea"), field(o, "size", "文字", "number", {min:2, max:50, scale:100}),
+      field(o, "font", "書体", "select", {options:{gothic:"ゴシック", mincho:"明朝", round:"丸ゴシック", mono:"等幅"}}),
+      field(o, "color", "色", "color"), field(o, "bold", "太字", "checkbox"), field(o, "strokeW", "縁取り", "range", {min:0, max:40, scale:100}),
+      field(o, "stroke", "縁の色", "color"), field(o, "bgOn", "背景", "checkbox"), field(o, "bg", "背景色", "color"),
+      field(o, "align", "揃え", "select", {options:{left:"左", center:"中央", right:"右"}}));
+    if (o.type === "shape") add(field(o, "color", "色", "color"));
+    if (o.type === "shape" || o.type === "text") {
+      const used = [...new Set([...kit().colors, ...P.items.flatMap(i => [i.color, i.bgOn && i.bg])].filter(Boolean))].slice(0, 8);
+      add(...used.map(c => { const b = h("button", {class:"swatch", title:c, onclick(){ o.color = c; commit(); }}); b.style.background = c; return b; }));
+    }
+    if (o.type === "shape" || o.type === "image") {
+      for (const [k, v] of [["radius",0],["borderW",0],["borderColor","#ffffff"]]) o[k] ??= v;
+      add(field(o, "radius", "角丸", "range", {min:0, max:50, scale:100}), field(o, "borderW", "枠線", "range", {min:0, max:40, scale:1000}), field(o, "borderColor", "枠の色", "color"));
+    }
+    if (o.type === "image") add(h("button", {onclick:() => cropDialog(o)}, "切り抜き"), h("button", {class:tool === "imgerase" ? "on" : "", onclick:() => setTool(tool === "imgerase" ? null : "imgerase")}, "消しゴム"),
+      h("button", {onclick(){ delete o.erase; commit(); }, disabled:!o.erase}, "消去を戻す"));
+    if (o.type === "draw") add(h("label", {}, "色", h("input", {type:"color", value:o.strokes[0]?.c || "#000000", onchange(e){ o.strokes.forEach(st => st.c = e.target.value); commit(); }})));
+    add(h("button", {onclick(){ o.flipX = !o.flipX; commit(); }}, "左右反転"), h("button", {onclick(){ o.flipY = !o.flipY; commit(); }}, "上下反転"));
+    add(h("label", {}, "配置", h("select", {onchange(e){
+      const v = e.target.value;
+      if (v === "l") o.x = o.w / 2; if (v === "c") o.x = .5; if (v === "r") o.x = 1 - o.w / 2;
+      if (v === "t") o.y = o.h / 2; if (v === "m") o.y = .5; if (v === "b") o.y = 1 - o.h / 2;
+      commit();
+    }}, Object.entries({"":"選択", l:"左端", c:"左右中央", r:"右端", t:"上端", m:"上下中央", b:"下端"}).map(([v, t]) => h("option", {value:v}, t)))));
+    const STYLE = ["color","size","font","bold","stroke","strokeW","bg","bgOn","align","opacity","anim","radius","borderW","borderColor"];
+    add(h("button", {onclick(){ styleClip = Object.fromEntries(STYLE.filter(k => o[k] !== undefined).map(k => [k, o[k]])); toast("スタイルをコピーしました"); drawProps(); }}, "スタイルをコピー"),
+      h("button", {disabled:!styleClip, onclick(){ Object.assign(o, styleClip); commit(); }}, "貼り付け"));
+    add(field(o, "w", "幅%", "number", {min:2, max:200, scale:100}), field(o, "h", "高さ%", "number", {min:1, max:200, scale:100}),
+      field(o, "rot", "回転", "number", {min:-180, max:180}), field(o, "opacity", "不透明度", "range", {min:5, max:100, scale:100}),
+      field(o, "anim", "動き", "select", {options:{none:"なし", fade:"フェード", slide:"下から", pop:"ポップ"}}),
+      h("button", {onclick(){ P.items.push(...P.items.splice(P.items.indexOf(o), 1)); commit(); }}, "前面へ"),
+      h("button", {onclick(){ P.items.unshift(...P.items.splice(P.items.indexOf(o), 1)); commit(); }}, "背面へ"));
+  }
+  add(h("button", {onclick:duplicate}, "複製"), h("button", {onclick:remove}, "削除"));
+}
+function cropDialog(o){
+  const before = [o.cl || 0, o.ct || 0, o.cr || 0, o.cb || 0, o.w, o.h];
+  const inputs = ["左","上","右","下"].map((label, i) => h("input", {type:"range", min:0, max:45, value:before[i] * 100, "aria-label":label}));
+  modal("切り抜き", h("div", {}, ["左","上","右","下"].map((label, i) => h("p", {}, label + " ", inputs[i]))), [["キャンセル"], ["決定", () => {
+    const [l, t, r, b] = inputs.map(x => x.value / 100);
+    o.w = before[4] * (1 - l - r) / (1 - before[0] - before[2]); o.h = before[5] * (1 - t - b) / (1 - before[1] - before[3]);
+    Object.assign(o, {cl:l, ct:t, cr:r, cb:b}); commit();
+  }, "primary"]]);
+}
+async function replaceClip(c){
+  const [f] = await pickFiles(c.x != null ? "image/*" : "image/*,video/*");
+  if (!f) return;
+  try {
+    const m = await addMediaFile(f);
+    if (m.kind === "audio") throw new Error("画像か動画を選んでください");
+    if (c.type === "image" && c.x != null) {
+      if (m.kind !== "image") throw new Error("画像を選んでください");
+      c.mediaId = m.id; c.h = c.w * P.w * m.el.naturalHeight / m.el.naturalWidth / P.h;
+    } else {
+      Object.assign(c, {type:m.kind, mediaId:m.id, trim:0});
+      if (m.kind === "video") c.dur = round(Math.min(m.duration, c.dur));
+    }
+    commit();
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- drawing tools ---------- */
+function setTool(name){
+  tool = name; $("stageBox").classList.toggle("drawing", !!tool);
+  if (tool === "imgerase") toast("画像の上をなぞると、その部分が消えます");
+  if (tool === "pen" || tool === "erase") sel = null;
+  if (P) refresh();
+}
+function paintStroke(e, r){
+  const at = ev => [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height];
+  if (tool === "erase") {
+    let changed = false;
+    const rub = ev => {
+      const [px, py] = at(ev);
+      for (const it of P.items) {
+        if (it.type !== "draw" || it.locked || T < it.start || T >= it.start + it.dur) continue;
+        const a = it.rot * Math.PI / 180, keep = it.strokes.filter(st => !st.pts.some(([u, v]) => {
+          const lx = (u - .5) * it.w * r.width, ly = (v - .5) * it.h * r.height;
+          return Math.hypot(it.x * r.width + lx * Math.cos(a) - ly * Math.sin(a) - px * r.width, it.y * r.height + lx * Math.sin(a) + ly * Math.cos(a) - py * r.height) < 14;
+        }));
+        if (keep.length !== it.strokes.length) { it.strokes = keep; changed = true; }
+      }
+      render();
+    };
+    rub(e);
+    addEventListener("pointerup", () => { if (changed) { P.items = P.items.filter(i => i.type !== "draw" || i.strokes.length); commit(); } }, {once:true});
+    return drag(e, (dx, dy, ev) => rub(ev));
+  }
+  if (tool === "imgerase") {
+    const it = sel?.list === "items" && find();
+    if (!it || it.type !== "image" || it.locked) return toast("消したい画像を選んでください");
+    const local = ev => {
+      const [px, py] = at(ev), a = -it.rot * Math.PI / 180, dx = (px - it.x) * r.width, dy = (py - it.y) * r.height;
+      let u = (dx * Math.cos(a) - dy * Math.sin(a)) / (it.w * r.width) + .5, v = (dx * Math.sin(a) + dy * Math.cos(a)) / (it.h * r.height) + .5;
+      return [it.flipX ? 1 - u : u, it.flipY ? 1 - v : v];
+    };
+    const st = {w:30 / (it.w * r.width), pts:[local(e)]};
+    it.erase = [...(it.erase || []), st]; render();
+    addEventListener("pointerup", () => commit(), {once:true});
+    return drag(e, (dx, dy, ev) => { st.pts.push(local(ev)); render(); });
+  }
+  const pts = [at(e)];
+  const preview = () => { render(); strokePath(ctx, pts, canvas.width, canvas.height, 0, 0, pen.w * canvas.width, pen.c); };
+  preview();
+  addEventListener("pointerup", () => addStroke(pts), {once:true});
+  drag(e, (dx, dy, ev) => { pts.push(at(ev)); preview(); });
+}
+/* turn canvas-relative points into a new drawing item */
+function addStroke(pts, color = pen.c, width = pen.w){
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const w = Math.max(.02, Math.max(...xs) - x0), hh = Math.max(.012, Math.max(...ys) - y0);
+  const starts = clipStarts(P), i = starts.findLastIndex(s => T >= s);
+  P.items.push(newItem("draw", {start:round(starts[i]), dur:round(P.clips[i].dur), x:x0 + w / 2, y:y0 + hh / 2, w, h:hh,
+    strokes:[{c:color, w:width, pts:pts.map(([x, y]) => [(x - x0) / w, (y - y0) / hh])}]}));
+  commit();
+}
+function signature(){
+  if (viewOnly) return;
+  const pad = h("canvas", {width:600, height:240, style:"width:100%;border:1px dashed #98a2b3;border-radius:8px;touch-action:none"});
+  const g = pad.getContext("2d"), strokes = [];
+  pad.addEventListener("pointerdown", e => {
+    const at = ev => { const r = pad.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height]; };
+    const pts = [at(e)]; strokes.push(pts);
+    drag(e, (dx, dy, ev) => { pts.push(at(ev)); strokePath(g, pts.slice(-2), 600, 240, 0, 0, 4, "#111827"); });
+  });
+  modal("署名", h("div", {}, h("p", {}, "枠の中に書いてください。"), pad), [["キャンセル"], ["追加", () => {
+    const all = strokes.flat(); if (!all.length) return;
+    const x0 = Math.min(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1]));
+    const bw = Math.max(.02, Math.max(...all.map(p => p[0])) - x0), bh = Math.max(.02, Math.max(...all.map(p => p[1])) - y0);
+    const w = .5, hh = clamp(w * P.w * (bh * 240) / (bw * 600) / P.h, .02, .5);
+    const it = newItem("draw", {x:.5, y:.75, w, h:hh, strokes:strokes.map(pts => ({c:"#111827", w:.006, pts:pts.map(([x, y]) => [(x - x0) / bw, (y - y0) / bh])}))});
+    addItem(it);
+  }, "primary"]]);
+}
+function toolPanel(box){
+  const btn = (label, name) => h("button", {class:"full" + (tool === name ? " on" : ""), onclick:() => { setTool(name); openPanel(null); openPanel("tool"); }}, label);
+  const full = (label, fn) => h("button", {class:"full", onclick:fn}, label);
+  const color = h("input", {type:"color", value:pen.c, oninput:() => pen.c = color.value});
+  const width = h("input", {type:"range", min:3, max:60, value:pen.w * 1000, oninput:() => pen.w = width.value / 1000});
+  box.append(btn("➤ 選択", null), btn("✏️ ペン", "pen"), h("p", {}, "色 ", color, " 太さ ", width), btn("⌫ 消しゴム（手書きの線）", "erase"),
+    full("／ 線を追加", () => { setTool(null); addItem(newItem("shape", {shape:"line", color:pen.c, w:.6, h:.008})); }),
+    full("🗒 付箋を追加", () => { setTool(null); addItem(txt("メモ", 0, 3, .5, .06, {color:"#422006", bgOn:true, bg:"#fde047", w:.5})); }),
+    full("T テキストを追加", () => { setTool(null); addItem(txt("テキスト", 0, 3, .5, .07, {strokeW:.12})); }),
+    full("✍️ 署名を書く", signature));
+}
+function appsPanel(box){
+  box.append(h("h3", {}, "BGMをつくる"), ...Object.entries({pop:"明るい", calm:"ゆったり", beat:"ビート"}).map(([k, label]) =>
+    h("button", {class:"full", onclick:async () => { try { addAudio(await addMediaFile(sampleWav(Math.min(total(P), 60), k, label))); } catch (e) { toast(e.message); } }}, "♪ " + label)),
+    h("p", {class:"empty"}, "BGMはこのブラウザ内で合成します。AI生成や外部サービス連携のアプリは含まれていません。"));
+}
+
+/* ---------- brand kit ---------- */
+function brand(){
+  try { const b = JSON.parse(localStorage.getItem("ms-brand")); if (b?.kits?.length) return b; } catch {}
+  return {current:"default", kits:[{id:"default", name:"ブランドキット", colors:["#0f766e","#4338ca","#dc2626"], font:"gothic", logos:[]}]};
+}
+let brandCache;
+const brandData = () => brandCache ||= brand();
+const kit = () => brandData().kits.find(k => k.id === brandData().current) || brandData().kits[0];
+function saveBrand(){ try { localStorage.setItem("ms-brand", JSON.stringify(brandData())); } catch { toast("ブランドキットを保存できませんでした"); } }
+function redrawBrand(){ saveBrand(); if (panelName === "brand") { panelName = null; openPanel("brand"); } }
+function useColor(c){
+  const o = find();
+  if (!o || viewOnly) return toast("色を付ける文字・図形・ページを選んでください");
+  if (sel.list === "items" && (o.type === "text" || o.type === "shape")) o.color = c;
+  else if (sel.list === "items" && o.type === "draw") o.strokes.forEach(st => st.c = c);
+  else if (sel.list === "clips" && o.type === "color") o.color = o.color2 = c;
+  else return toast("この素材には色を付けられません");
+  commit();
+}
+async function brandPanel(box){
+  const b = brandData(), k = kit();
+  const full = (label, fn) => h("button", {class:"full", onclick:fn}, label);
+  const pickKit = h("select", {class:"full", "aria-label":"ブランドキット", onchange(){ b.current = pickKit.value; redrawBrand(); }}, b.kits.map(x => h("option", {value:x.id}, x.name)));
+  pickKit.value = k.id;
+  const name = h("input", {type:"text", class:"full", value:k.name, "aria-label":"キット名", onchange(){ k.name = name.value.trim() || k.name; redrawBrand(); }});
+  const color = h("input", {type:"color", value:"#f59e0b"});
+  const font = h("select", {class:"full", "aria-label":"ブランドの書体", onchange(){ k.font = font.value; saveBrand(); }}, Object.entries({gothic:"ゴシック", mincho:"明朝", round:"丸ゴシック", mono:"等幅"}).map(([v, t]) => h("option", {value:v}, t)));
+  font.value = k.font;
+  const logos = h("div", {class:"list"});
+  box.append(pickKit, name, full("＋ 新しいブランドキットを作成する", () => { const n = {id:uid(), name:"ブランドキット " + (b.kits.length + 1), colors:[], font:"gothic", logos:[]}; b.kits.push(n); b.current = n.id; redrawBrand(); }),
+    b.kits.length > 1 ? full("このキットを削除", () => modal("削除しますか？", h("p", {}, "「" + k.name + "」を削除します。"), [["キャンセル"], ["削除", () => { b.kits = b.kits.filter(x => x !== k); b.current = b.kits[0].id; redrawBrand(); }, "primary"]])) : "",
+    h("h3", {}, "ブランドカラー"),
+    h("div", {style:"display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"}, k.colors.map(c => { const e = h("button", {class:"swatch", title:c + "（右クリックで削除）", onclick:() => useColor(c), oncontextmenu(ev){ ev.preventDefault(); k.colors = k.colors.filter(x => x !== c); redrawBrand(); }}); e.style.background = c; return e; })),
+    h("p", {}, color, " ", h("button", {onclick(){ if (!k.colors.includes(color.value)) k.colors.push(color.value); redrawBrand(); }}, "色を追加")),
+    h("h3", {}, "ブランドの書体"), font,
+    full("すべての文字に適用", () => { if (viewOnly) return; P.items.forEach(i => { if (i.type === "text" && !i.locked) i.font = k.font; }); commit(); }),
+    h("h3", {}, "ロゴ"), logos,
+    full("ロゴを追加", async () => {
+      const [f] = await pickFiles("image/*"); if (!f) return;
+      try { const m = await addMediaFile(f, "image"); k.logos.push(m.id); redrawBrand(); } catch (e) { toast(e.message); }
+    }),
+    h("h3", {}, "ブランドテンプレート"));
+  const list = h("div"); box.append(list,
+    full("今のデザインをブランドテンプレートにする", async () => {
+      await save();
+      await store("projects", "put", {...structuredClone(P), id:uid(), isTemplate:true, kit:k.id, updated:Date.now()});
+      toast("ブランドテンプレートに追加しました"); redrawBrand();
+    }));
+  for (const id of k.logos) {
+    const m = await loadMedia(id).catch(() => null);
+    if (m) logos.append(h("button", {title:"ロゴを配置", onclick:() => placeImage(m)}, h("img", {src:m.thumb, alt:"ロゴ"})));
+  }
+  const tpls = (await store("projects", "getAll")).filter(p => p.isTemplate && p.kit === k.id);
+  list.replaceChildren(...tpls.map(t => h("div", {style:"display:flex;gap:4px"},
+    h("button", {class:"full", onclick:() => modal("ブランドテンプレートを使う", h("p", {}, "「" + t.name + "」から新しいデザインを作ります。"), [["キャンセル"], ["作成", async () => {
+      await save(); const n = {...structuredClone(t), id:uid(), updated:Date.now()}; delete n.isTemplate; delete n.kit; create(n);
+    }, "primary"]])}, t.name),
+    h("button", {class:"full", style:"width:auto", title:"削除", onclick:async () => { await store("projects", "delete", t.id); redrawBrand(); }}, "×"))));
+  if (!tpls.length) list.append(h("p", {class:"empty"}, "まだありません。"));
+}
+
+/* ---------- stage drag ---------- */
+canvas.addEventListener("pointerdown", e => {
+  if (!P || viewOnly || exporting) return;
+  document.activeElement?.blur(); pause();
+  const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  if (tool) return paintStroke(e, r);
+  const local = it => { const a = -it.rot * Math.PI / 180, dx = px - it.x * r.width, dy = py - it.y * r.height; return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)]; };
+  const hit = [...P.items].reverse().find(it => { if (T < it.start || T >= it.start + it.dur) return false; const [lx, ly] = local(it); return Math.abs(lx) <= it.w * r.width / 2 && Math.abs(ly) <= it.h * r.height / 2; });
+  if (!hit) { const s = clipStarts(P); return select("clips", P.clips[s.findLastIndex(x => T >= x)].id); }
+  sel = {list:"items", id:hit.id}; drawTimeline(); drawProps(); drawFloat(); render();
+  startTransform(e, "move");
+});
+$("ruler").addEventListener("pointerdown", e => {
+  const at = ev => seek((ev.clientX - $("tlInner").getBoundingClientRect().left - 12) / pps);
+  at(e); drag(e, (dx, dy, ev) => at(ev));
+});
+
+/* ---------- side panel ---------- */
+let panelName = null;
+function addItem(it){
+  if (viewOnly) return toast("閲覧モードでは追加できません");
+  const starts = clipStarts(P), i = starts.findLastIndex(s => T >= s);
+  it.start = round(starts[i]); it.dur = round(P.clips[i].dur);
+  P.items.push(it); sel = {list:"items", id:it.id}; pause(); T = Math.min(it.start + Math.min(.6, it.dur / 2), total(P) - .001); commit();
+  if (innerWidth <= 800) openPanel(null);
+}
+function addAudio(m){
+  P.audios.push({id:uid(), mediaId:m.id, start:0, dur:round(Math.min(m.duration, total(P))), offset:0, volume:.8, fade:1.5});
+  sel = {list:"audios", id:P.audios.at(-1).id}; commit();
+}
+function placeImage(m){
+  const w = .6, ratio = m.el.naturalHeight / m.el.naturalWidth;
+  addItem(newItem("image", {mediaId:m.id, w, h:w * P.w * ratio / P.h}));
+}
+const recentTpl = () => { try { return JSON.parse(localStorage.getItem("ms-recent-tpl")) || []; } catch { return []; } };
+function applyTemplate(t){
+  if (viewOnly) return toast("閲覧モードでは適用できません");
+  modal("テンプレートを適用", h("p", {}, "今のページと文字を「" + t.name + "」に置き換えます。元に戻すで戻せます。"), [["キャンセル"], ["適用", () => {
+    const n = fromTemplate(t); pause(); Object.assign(P, {kind:n.kind, w:n.w, h:n.h, clips:n.clips, items:n.items}); sel = null; T = Math.min(.6, total(P) - .001);
+    try { localStorage.setItem("ms-recent-tpl", JSON.stringify([t.name, ...recentTpl().filter(x => x !== t.name)].slice(0, 2))); } catch {}
+    commit(); openPanel(null);
+  }, "primary"]]);
+}
+function templateCard(t){
+  const p = fromTemplate(t), cv = h("canvas", {width:Math.round(260 * p.w / Math.max(p.w, p.h)), height:Math.round(260 * p.h / Math.max(p.w, p.h))});
+  const g = cv.getContext("2d"), still = () => paint(g, p, .6, cv.width, cv.height, false);
+  still();
+  let anim = 0;
+  return h("button", {title:t.name, onclick:() => applyTemplate(t),
+    onpointerenter(){ const begin = performance.now(); const step = () => { if (!cv.isConnected) return; paint(g, p, ((performance.now() - begin) / 1000) % total(p), cv.width, cv.height); anim = requestAnimationFrame(step); }; step(); },
+    onpointerleave(){ cancelAnimationFrame(anim); still(); }}, cv, h("span", {}, t.name));
+}
+function templatePanel(box){
+  const q = h("input", {type:"search", placeholder:"テンプレートを検索"}), out = h("div");
+  const draw = () => {
+    const word = q.value.trim(), match = TEMPLATES.filter(t => (t.name + t.tags + FORMATS[t.kind][0]).includes(word));
+    const used = word ? [] : recentTpl().map(n => match.find(t => t.name === n)).filter(Boolean);
+    out.replaceChildren();
+    if (used.length) out.append(h("h3", {}, "最近使用した項目"), h("div", {class:"tpls"}, used.map(templateCard)));
+    out.append(h("h3", {}, word ? "検索結果" : "おすすめテンプレート"), match.length ? h("div", {class:"tpls"}, match.filter(t => !used.includes(t)).map(templateCard)) : h("p", {class:"empty"}, "一致するテンプレートはありません。"));
+  };
+  q.addEventListener("input", draw);
+  box.append(q, h("div", {class:"chips"}, ["クリスマス","誕生日","カウントダウン","旅行","お店"].map(w => h("button", {onclick(){ q.value = q.value === w ? "" : w; draw(); }}, w))), out);
+  draw();
+}
+const COMBOS = [
+  {name:"太字の見出し＋帯", a:{text:"新発売", size:.15, strokeW:.18, stroke:"#7f1d1d"}, b:{text:"期間限定でお届けします", size:.052, bgOn:true, bg:"#dc2626"}},
+  {name:"上品な明朝", a:{text:"Premium", size:.14, font:"mincho"}, b:{text:"大切な日のために", size:.055, font:"mincho", bold:false}},
+  {name:"ポップな丸文字", a:{text:"わくわく！", size:.14, font:"round", color:"#fde047", strokeW:.2, stroke:"#9d174d"}, b:{text:"遊びに来てね", size:.065, font:"round", strokeW:.15, stroke:"#9d174d"}}
+];
+function textPanel(box){
+  const full = (label, fn, cls = "full") => h("button", {class:cls, onclick:fn}, label);
+  const q = h("input", {type:"search", placeholder:"文字の組み合わせを検索"}), combos = h("div");
+  const draw = () => combos.replaceChildren(...COMBOS.filter(c => (c.name + c.a.text + c.b.text).includes(q.value.trim())).map(c => full(c.name, () => {
+    addItem(txt(c.a.text, 0, 3, .42, c.a.size, c.a));
+    const first = P.items.at(-1);
+    addItem(txt(c.b.text, 0, 3, .58, c.b.size, c.b)); first.anim = "pop"; commit();
+  })));
+  q.addEventListener("input", draw);
+  box.append(q, h("div", {style:"height:10px"}),
+    full("T テキストボックスを追加", () => addItem(txt("テキスト", 0, 3, .5, .07, {strokeW:.12})), "add"),
+    h("h3", {}, "基本のスタイル"),
+    full("見出しを追加", () => addItem(txt("見出し", 0, 3, .4, .13, {strokeW:.15})), "full sty1"),
+    full("小見出しを追加", () => addItem(txt("小見出し", 0, 3, .55, .08, {strokeW:.15})), "full sty2"),
+    full("本文を追加", () => addItem(txt("本文テキスト", 0, 3, .7, .05, {bold:false, bgOn:true}))),
+    h("h3", {}, "動的テキスト"),
+    full("字幕（1行が1ページ分）", captions),
+    full("ページ番号", () => { if (viewOnly) return; const it = txt("{page} / {pages}", 0, total(P), .94, .042, {bgOn:true, w:.3}); P.items.push(it); sel = {list:"items", id:it.id}; commit(); }),
+    h("h3", {}, "文字の組み合わせ"), combos);
+  draw();
+}
+function captions(){
+  if (viewOnly) return toast("閲覧モードでは追加できません");
+  const area = h("textarea", {rows:8, style:"width:100%", placeholder:"1ページ目の字幕\n2ページ目の字幕"});
+  modal("字幕を追加", h("div", {}, h("p", {}, "1行ずつ、各ページの下に表示します。空の行のページは飛ばします。"), area), [["キャンセル"], ["追加", () => {
+    const starts = clipStarts(P);
+    area.value.split("\n").slice(0, P.clips.length).forEach((line, i) => { if (line.trim()) P.items.push(txt(line.trim(), starts[i], P.clips[i].dur, .86, .052, {bgOn:true, w:.86})); });
+    commit();
+  }, "primary"]]);
+}
+async function openPanel(name){
+  panelName = name === panelName ? null : name;
+  [...$("editRail").children].forEach(b => b.classList.toggle("on", b.dataset.k === panelName));
+  const box = $("panel"); box.hidden = !panelName; box.replaceChildren();
+  if (!panelName) return fitStage();
+  const title = t => box.append(h("h3", {}, t));
+  const list = els => box.append(h("div", {class:"list"}, els));
+  const full = (label, fn) => box.append(h("button", {class:"full", onclick:fn}, label));
+  box.append(h("button", {class:"close", title:"閉じる", onclick:() => openPanel(panelName)}, "‹"));
+  if (panelName === "tpl") {
+    title("テンプレート");
+    templatePanel(box);
+  } else if (panelName === "shape") {
+    title("素材");
+    list(Object.entries({rect:"四角", pill:"角丸の帯", circle:"円", triangle:"三角", star:"星", sparkle:"キラキラ", line:"線"}).map(([k, v]) =>
+      h("button", {onclick:() => addItem(newItem("shape", {shape:k, ...(k === "line" ? {h:.012, w:.6} : k === "circle" || k === "star" || k === "sparkle" || k === "triangle" ? {w:.3, h:.3 * P.w / P.h} : {})}))}, v)));
+    title("音"); full("サンプルBGMを追加", async () => { try { addAudio(await addMediaFile(sampleWav(Math.min(total(P), 60)))); } catch (e) { toast(e.message); } });
+  } else if (panelName === "text") {
+    title("テキスト");
+    textPanel(box);
+  } else if (panelName === "up") {
+    title("アップロード");
+    full("ファイルを選ぶ（画像・動画・音声）", async () => {
+      const files = await pickFiles("image/*,video/*,audio/*");
+      for (const f of files) { try { await addMediaFile(f); } catch (e) { toast(f.name + ": " + e.message); } }
+      panelName = null; openPanel("up");
+    });
+    box.append(h("p", {class:"empty"}, "ファイルはこのブラウザの中だけに保存され、外部へは送信されません。"));
+    const recs = await store("media", "getAll");
+    if (panelName !== "up") return;
+    list(recs.map(r => h("button", {title:r.name, onclick:async () => {
+      try {
+        const m = await loadMedia(r.id);
+        if (m.kind === "audio") addAudio(m);
+        else modal("追加する場所", h("p", {}, r.name), [["キャンセル"], ["新しいページ", () => {
+          const c = newClip({type:m.kind, mediaId:m.id, dur:m.kind === "video" ? round(m.duration) : 3}); P.clips.push(c); sel = {list:"clips", id:c.id}; T = total(P) - c.dur; commit();
+        }], ...(m.kind === "image" ? [["ページの上に重ねる", () => placeImage(m), "primary"]] : [])]);
+      } catch (e) { toast(e.message); }
+    }}, (r.kind === "image" ? "画像 " : r.kind === "video" ? "動画 " : "音声 ") + r.name)));
+  } else if (panelName === "brand") {
+    title("ブランド");
+    await brandPanel(box);
+  } else if (panelName === "apps") {
+    title("アプリ");
+    appsPanel(box);
+  } else if (panelName === "tool") {
+    title("ツール");
+    toolPanel(box);
+    title("サイズ変更");
+    for (const [k, [label, w, hh]] of Object.entries(FORMATS)) full(`${label} ${w}×${hh}`, () => { Object.assign(P, {kind:k, w, h:hh}); commit(); });
+  } else {
+    title("プロジェクト");
+    const all = (await store("projects", "getAll")).filter(p => !p.isTemplate).sort((a, b) => b.updated - a.updated);
+    if (panelName !== "proj") return;
+    for (const p of all) full(p.name, async () => { await save(); openProject(p.id); });
+  }
+  fitStage();
+}
+
+/* ---------- export ---------- */
+async function saveFile(filename, blob){
+  try {
+    if (window.claude?.use) {
+      const d = await window.claude.use("downloads");
+      if (!d) return toast("この画面ではファイルを保存できません");
+      await d.save({filename, data:blob});
+    } else {
+      const a = h("a", {href:URL.createObjectURL(blob), download:filename});
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+  } catch (e) { toast(e?.code === "declined" ? "保存をキャンセルしました" : "保存できませんでした: " + (e?.message || e)); }
+}
+const safeName = () => (P.name || "design").replace(/[\\/:*?"<>|]/g, "_").slice(0, 80);
+function exportPng(){
+  const c = h("canvas", {width:P.w, height:P.h});
+  paint(c.getContext("2d"), P, T, P.w, P.h, false);
+  c.toBlob(b => saveFile(safeName() + ".png", b), "image/png");
+}
+function exportVideo(){
+  if (!window.MediaRecorder || !canvas.captureStream) return toast("このブラウザは動画の書き出しに対応していません");
+  const type = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t));
+  if (!type) return toast("このブラウザは動画の書き出しに対応していません");
+  pause(); sel = null; T = 0;
+  const s = Math.min(1, 1920 / Math.max(P.w, P.h));
+  const bar = h("progress", {max:total(P), value:0});
+  let cancelled = false, timer;
+  exporting = {};
+  canvas.width = Math.round(P.w * s / 2) * 2; canvas.height = Math.round(P.h * s / 2) * 2;
+  const a = audio(); a.resume();
+  const out = a.createMediaStreamDestination(); master.connect(out); master.disconnect(a.destination);
+  const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...out.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, {mimeType:type, videoBitsPerSecond:8e6}), chunks = [];
+  const close = modal("書き出し中", h("div", {}, h("p", {}, "動画の長さと同じ時間がかかります。このタブを表示したままにしてください。"), bar),
+    [["中止", () => { cancelled = true; exporting?.done(); }]]);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    stream.getTracks().forEach(t => t.stop()); master.disconnect(); master.connect(a.destination);
+    exporting = null; T = 0; close(); refresh();
+    if (cancelled) return;
+    const blob = new Blob(chunks, {type:type.split(";")[0]}), ext = type.startsWith("video/mp4") ? "mp4" : "webm";
+    modal("書き出しが完了しました", h("p", {}, `${ext.toUpperCase()}・${(blob.size / 1048576).toFixed(1)}MB`), [["閉じる"], ["保存", () => saveFile(safeName() + "." + ext, blob), "primary"]]);
+  };
+  exporting.done = () => { clearInterval(timer); exporting.done = () => {}; pause(); rec.stop(); };
+  timer = setInterval(() => bar.value = T, 200);
+  syncVideos(); render();
+  setTimeout(() => { if (cancelled) return; rec.start(500); play(); }, 300);
+}
+
+/* ---------- navigation ---------- */
+async function openProject(id, fresh){
+  pause();
+  const p = fresh || await store("projects", "get", id);
+  if (!p) return showHome();
+  const ids = new Set([...p.clips, ...p.items, ...p.audios].map(x => x.mediaId).filter(Boolean));
+  for (const m of ids) { try { await loadMedia(m); } catch { toast("読み込めない素材があります"); } }
+  tool = null; $("stageBox").classList.remove("drawing"); P = p; T = Math.min(.6, total(P) - .001); sel = null; undoStack = []; redoStack = []; lastSnap = snap(); viewOnly = false;
+  $("modeBtn").textContent = "編集モード";
+  $("home").hidden = true; $("editor").hidden = false;
+  if (panelName) openPanel(panelName);
+  refresh(); save();
+}
+const create = p => openProject(p.id, p);
+let homeTab = "home";
+function ago(t){ const m = (Date.now() - t) / 60000; return m < 1 ? "たった今" : m < 60 ? Math.floor(m) + "分前" : m < 1440 ? Math.floor(m / 60) + "時間前" : Math.floor(m / 1440) + "日前"; }
+async function drawHome(){
+  const q = $("search").value.trim().toLowerCase();
+  $("tabHome").classList.toggle("on", homeTab === "home"); $("tabTpl").classList.toggle("on", homeTab === "tpl");
+  $("recentSec").hidden = homeTab === "tpl";
+  const all = (await store("projects", "getAll")).filter(p => !p.isTemplate).sort((a, b) => b.updated - a.updated).filter(p => p.name.toLowerCase().includes(q));
+  const tg = $("tplGrid"); tg.replaceChildren();
+  for (const t of TEMPLATES.filter(t => (t.name + FORMATS[t.kind][0]).toLowerCase().includes(q))) {
+    const p = fromTemplate(t), c = h("canvas", {width:Math.round(190 * p.w / Math.max(p.w, p.h) * 2), height:Math.round(190 * p.h / Math.max(p.w, p.h) * 2)});
+    c.style.width = c.width / 2 + "px";
+    paint(c.getContext("2d"), p, .6, c.width, c.height, false);
+    tg.append(h("div", {class:"pcard"}, h("button", {class:"thumb", onclick:() => create(fromTemplate(t))}, c), h("b", {}, t.name), h("div", {class:"meta"}, FORMATS[t.kind][0])));
+  }
+  const g = $("recent"); g.replaceChildren();
+  if (!all.length) g.append(h("p", {class:"empty"}, q ? "一致するプロジェクトはありません。" : "まだありません。上の形式か、テンプレートから作成してください。"));
+  for (const p of all) g.append(h("div", {class:"pcard"},
+    h("button", {class:"thumb", onclick:() => openProject(p.id)}, p.thumb ? h("img", {src:p.thumb, alt:""}) : "プレビューなし"),
+    h("b", {title:p.name}, p.name),
+    h("div", {class:"meta"}, h("span", {}, `${FORMATS[p.kind]?.[0] || "デザイン"}・${ago(p.updated)}に編集`), h("span", {},
+      h("button", {onclick:async () => { await store("projects", "put", {...p, id:uid(), name:p.name + " のコピー", updated:Date.now()}); drawHome(); }}, "複製"), " ",
+      h("button", {onclick:() => modal("削除しますか？", h("p", {}, "「" + p.name + "」を削除します。元に戻せません。"), [["キャンセル"], ["削除", async () => { await store("projects", "delete", p.id); drawHome(); }, "primary"]])}, "削除")))));
+}
+async function showHome(){
+  pause(); await save(); setTool(null); P = null; sel = null;
+  $("editor").hidden = true; $("home").hidden = false; drawHome();
+}
+function fileMenu(){
+  modal("ファイル", h("p", {}, "変更はこのブラウザに自動で保存されます。"), [
+    ["閉じる"],
+    ["新規作成", showHome],
+    ["コピーを作成", async () => { await save(); const c = {...structuredClone(P), id:uid(), name:P.name + " のコピー"}; create(c); toast("コピーを開きました"); }],
+    ["設計データを保存(.json)", () => saveFile(safeName() + ".json", new Blob([snap()], {type:"application/json"}))],
+    ["設計データを読み込む", async () => {
+      const [f] = await pickFiles(".json,application/json"); if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (!Array.isArray(d.clips) || !d.clips.length || !Array.isArray(d.items) || !Array.isArray(d.audios) || !(d.w > 0) || !(d.h > 0)) throw 0;
+        await create({...d, id:uid(), updated:Date.now(), thumb:""});
+      } catch { toast("このファイルは読み込めません"); }
+    }]
+  ]);
+}
+
+/* ---------- wiring ---------- */
+$("homeRail").append(
+  railButton("plus", "作成", () => create(blank("reel"))),
+  railButton("home", "ホーム", () => { homeTab = "home"; drawHome(); $("homeMain").scrollTo({top:0, behavior:"smooth"}); }),
+  railButton("folder", "プロジェクト", () => { homeTab = "home"; drawHome().then(() => $("recentSec").scrollIntoView({behavior:"smooth"})); }),
+  railButton("tpl", "テンプレート", () => { homeTab = "tpl"; drawHome(); }));
+for (const [k, icon, label] of [["tpl","tpl","テンプレート"],["shape","shape","素材"],["text","text","テキスト"],["brand","brand","ブランド"],["up","upload","アップロード"],["tool","tool","ツール"],["proj","folder","プロジェクト"],["apps","apps","アプリ"]]) {
+  const b = railButton(icon, label, () => openPanel(k)); b.dataset.k = k; $("editRail").append(b);
+}
+{
+  const icon = (k) => { const [, w, hh] = FORMATS[k], i = h("i"); const s = 56 / Math.max(w, hh); i.style.width = w * s + "px"; i.style.height = hh * s + "px"; return h("span", {class:"shape-ic"}, i); };
+  $("shortcuts").append(...Object.keys(FORMATS).map(k => h("button", {onclick:() => create(blank(k))}, icon(k), FORMATS[k][0])));
+}
+$("tabHome").onclick = () => { homeTab = "home"; drawHome(); };
+$("tabTpl").onclick = () => { homeTab = "tpl"; drawHome(); };
+$("search").oninput = drawHome;
+$("goHome").onclick = showHome;
+$("fileBtn").onclick = fileMenu;
+$("modeBtn").onclick = () => { viewOnly = !viewOnly; $("modeBtn").textContent = viewOnly ? "閲覧モード" : "編集モード"; sel = null; refresh(); };
+$("undo").onclick = () => history(undoStack, redoStack);
+$("redo").onclick = () => history(redoStack, undoStack);
+$("pname").onchange = () => { P.name = $("pname").value.trim() || P.name; commit(); };
+$("exportBtn").onclick = () => modal("書き出し", h("p", {}, "動画（全体）か、画像（今表示している場面）を選んでください。"), [["キャンセル"], ["画像(PNG)", exportPng], ["動画", exportVideo, "primary"]]);
+$("play").onclick = () => playing ? pause() : play();
+$("loop").onclick = () => { looping = !looping; $("loop").classList.toggle("on", looping); };
+$("split").onclick = split;
+$("memoBtn").onclick = () => {
+  const area = h("textarea", {rows:8, style:"width:100%", value:P.memo || "", placeholder:"修正したい点などを書き残せます（このブラウザに保存）"});
+  modal("メモ", area, [["キャンセル"], ["保存", () => { P.memo = area.value; save(); }, "primary"]]);
+};
+$("tlBtn").onclick = () => { const t = $("timeline"); t.hidden = !t.hidden; $("tlBtn").classList.toggle("on", !t.hidden); if (!t.hidden) drawTimeline(); fitStage(); };
+$("zoom").oninput = () => { pps = +$("zoom").value; $("zoomVal").textContent = pps + "px/秒"; drawTimeline(); render(); };
+$("pagesBtn").onclick = () => {
+  pause();
+  const starts = clipStarts(P);
+  let close;
+  const grid = h("div", {class:"grid"}, P.clips.map((c, i) => {
+    const cv = h("canvas", {width:Math.round(200 * P.w / Math.max(P.w, P.h)), height:Math.round(200 * P.h / Math.max(P.w, P.h))});
+    paint(cv.getContext("2d"), P, starts[i] + Math.min(.6, c.dur / 2), cv.width, cv.height, false);
+    return h("div", {class:"pcard"}, h("button", {class:"thumb", onclick(){ close(); sel = {list:"clips", id:c.id}; T = starts[i] + Math.min(.6, c.dur / 2); refresh(); }}, cv), h("b", {}, (i + 1) + "ページ（" + c.dur.toFixed(1) + "秒）"));
+  }));
+  close = modal("ページ", grid, [["閉じる"]]);
+};
+$("full").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else $("stageWrap").requestFullscreen?.().catch(() => toast("この画面では全画面にできません")); };
+addEventListener("keydown", e => {
+  if (!P || exporting || document.querySelector(".modal") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const mod = e.metaKey || e.ctrlKey;
+  if (e.code === "Space") { e.preventDefault(); playing ? pause() : play(); }
+  else if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? history(redoStack, undoStack) : history(undoStack, redoStack); }
+  else if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); duplicate(); }
+  else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(); }
+  else if (e.key.startsWith("Arrow") && sel?.list === "items" && !viewOnly) {
+    e.preventDefault(); const o = find(), d = e.shiftKey ? .02 : .004;
+    if (o.locked) return;
+    if (e.key === "ArrowLeft") o.x -= d; if (e.key === "ArrowRight") o.x += d; if (e.key === "ArrowUp") o.y -= d; if (e.key === "ArrowDown") o.y += d;
+    commit();
+  }
+});
+new ResizeObserver(fitStage).observe($("stageWrap"));
+addEventListener("pagehide", () => { if (P) save(); });
+drawHome();
+</script>
+</body>
+</html>
