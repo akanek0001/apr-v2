@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ミニスタジオ</title>
-<meta name="claude:search" content="ブラウザだけで動く動画・画像の編集アプリです。テンプレートを選び、文字や図形、写真、動画、音声をタイムラインに並べて、動画やPNG画像として書き出せます。背景透過や書式コピー、バージョン履歴などの編集機能と、ファイルを直接開いた場合に自分のAPIキーで画像・動画・音源を作る生成ラボもあります。ホーム画面と編集画面があるシンプルな動画エディタです。">
+<meta name="claude:search" content="ブラウザだけで動く動画・画像の編集アプリです。テンプレートを選び、文字や図形、写真、動画、音声をタイムラインに並べて、動画やPNG画像として書き出せます。背景透過や書式コピー、バージョン履歴などの編集機能と、広告やカルーセル、招待状もすぐ作れます。ファイルを直接開いた場合は、自分のAPIキーで画像・動画・音源を作る生成ラボも使えます。ホーム画面と編集画面があるシンプルな動画エディタです。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--ink:#17202e;--sub:#667085;--line:#e4e7ee;--bg:#f4f5f8;--card:#fff;--ac:#0f766e;--ac2:#4338ca;--soft:#e6f4f2}
@@ -56,6 +56,60 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .presets button{flex:none;width:200px;border:0;background:none;padding:0;text-align:left;font-weight:700}
 .presets i{display:flex;align-items:center;justify-content:center;height:250px;border-radius:14px;font-style:normal;font-size:72px;margin-bottom:8px}
 .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.studio{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:24px;padding:20px 28px;align-items:start}
+.studio .left{background:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.studio .seg{display:flex;background:var(--bg);border-radius:12px;padding:3px}
+.studio .seg button{flex:1;border:0;background:none}
+.studio .seg button.on{background:#fff;box-shadow:0 1px 6px #0002}
+.studio .prompt{background:var(--bg);border-radius:16px;padding:10px}
+.studio .prompt textarea{width:100%;border:0;background:none;resize:vertical;outline:none}
+.studio select,.studio input[type=text],.studio input[type=password]{max-width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.studio .full{width:100%}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;color:var(--sub)}
+.drop.over{border-color:var(--ac2);background:#eef0ff}
+.drop img{max-height:90px;border-radius:8px;display:block;margin:0 auto 8px}
+.studio .go{background:var(--ac2);color:#fff;border-color:var(--ac2);padding:12px;font-weight:700}
+.emptyart{grid-column:1/-1;text-align:center;padding:80px 10px;color:var(--sub)}
+.emptyart i{display:block;font-style:normal;font-size:72px;margin-bottom:12px}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chiprow button{border-radius:99px;padding:8px 18px}
+.chiprow button.on{border-color:var(--ac2);background:#eef0ff}
+.presets.wrap{flex-wrap:wrap;overflow:visible}
+.presets.wrap i{height:320px}
+.ads{max-width:920px;margin:auto;padding:28px 20px;text-align:center}
+.ads h1{color:var(--ac2);font-size:clamp(22px,3.4vw,34px)}
+.ads .steps{display:flex;gap:10px;justify-content:center}
+.ads .steps b{width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.ads .steps b.on{background:#e5dcff}
+.ads .card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:20px;text-align:left;margin:16px auto;max-width:640px}
+.ads .card input[type=text],.ads .card input[type=url],.ads .card select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;margin:4px 0 8px}
+.ads .card .go{width:100%;background:var(--ac2);color:#fff;border-color:var(--ac2);padding:10px}
+.adgrid{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.adgrid button{border:0;background:none;padding:0;font-weight:700}
+.adgrid canvas{display:block;width:240px;border-radius:14px;box-shadow:0 4px 18px #0002;margin-bottom:6px}
+@media(max-width:800px){.studio{grid-template-columns:1fr;padding:12px}}
+.types{display:flex;gap:6px;overflow-x:auto;padding:4px 28px;justify-content:safe center}
+.types button{border:2px solid transparent;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:92px;font-weight:700;white-space:nowrap}
+.types button.on{border-color:var(--ac2);background:#eef0ff}
+.types i{font-style:normal;font-size:26px;width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.ask{max-width:860px;margin:8px auto 0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 14px}
+.askbox{padding:0 20px}
+.ask textarea{width:100%;border:0;resize:vertical;outline:none;background:none}
+.ask .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ask .row .send{margin-left:auto;background:var(--ac2);color:#fff;border-color:var(--ac2)}
+.ask .mic.on{background:#fee2e2}
+.ask select,.ask input[type=password]{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.banner{margin:20px 28px;border-radius:20px;padding:28px;background:linear-gradient(120deg,#e5dcff,#d7f5ef)}
+.apphead{display:flex;gap:10px;flex-wrap:wrap;padding:0 28px;align-items:center}
+.apphead input{min-width:240px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.apphead button{border-radius:12px}
+.apphead button.on{border-color:var(--ac2);background:#eef0ff}
+.appgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;padding:20px 28px}
+.appgrid button{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:0;border-radius:16px;overflow:hidden;background:#fff}
+.appgrid i{font-style:normal;font-size:52px;height:130px;display:flex;align-items:center;justify-content:center}
+.appgrid span{padding:10px 14px;display:block}
+.appgrid small{display:block;color:var(--sub)}
+.codeframe{width:min(820px,86vw);height:min(60vh,560px);border:1px solid var(--line);border-radius:12px;background:#fff}
 .shortcuts{display:flex;gap:18px;overflow-x:auto;padding:22px 0;justify-content:safe center}
 .shortcuts button{border:0;background:none;flex:none;width:104px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px}
 .shape-ic{height:64px;display:flex;align-items:center;justify-content:center}
@@ -182,11 +236,14 @@ progress{width:100%}
   <nav class="rail" id="homeRail"></nav>
   <main id="homeMain">
     <section id="labSec" hidden></section>
+    <section id="adSec" hidden></section>
+    <section id="appSec" hidden></section>
     <div class="hero">
       <h1>さあ、何をつくりましょう？</h1>
       <div class="pills"><button id="tabHome" class="on">ホーム</button><button id="tabTpl">テンプレート</button></div>
       <input type="search" id="search" placeholder="プロジェクトとテンプレートを検索" aria-label="検索">
     </div>
+    <section id="askSec"></section>
     <div class="shortcuts" id="shortcuts"></div>
     <section id="recentSec"><h2>最近開いた項目</h2><div class="pills" id="filters"></div><div class="grid" id="recent"></div></section>
     <section id="tplSec"><h2>テンプレート</h2><div class="grid" id="tplGrid"></div></section>
@@ -261,6 +318,7 @@ const ICONS = {
   brand:'<path d="M4 8h16v12H4zM7 8l1-4h8l1 4M9 14a3 3 0 016 0"/>',
   trash:'<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',
   spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.5 18.5h5"/>',
+  ad:'<path d="M3 10v4h3l9 5V5l-9 5zM18 9a4 4 0 010 6"/>',
   apps:'<path d="M4 4h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM17 4v6M14 7h6"/>',
   tool:'<path d="M4 20l4-1L19 8l-3-3L5 16zM13 20h7"/>'
 };
@@ -390,7 +448,9 @@ function sampleWav(seconds, style = "pop", label = "サンプル"){
 /* ---------- model ---------- */
 const FORMATS = {
   reel:["縦型リール動画",1080,1920], short:["ショート動画",1080,1920], story:["ストーリー",1080,1920],
-  post:["正方形の投稿",1080,1080], card:["名刺",1050,600], wide:["横長動画",1920,1080], portrait:["縦長の投稿",1080,1350]
+  post:["正方形の投稿",1080,1080], card:["名刺",1050,600], wide:["横長動画",1920,1080], portrait:["縦長の投稿",1080,1350],
+  presentation:["プレゼンテーション",1920,1080], doc:["ドキュメント",1240,1754], board:["ホワイトボード",2400,1600],
+  logo:["ロゴ",1000,1000], poster:["ポスター",1500,2000], flyer:["チラシ",1240,1754]
 };
 const newClip = (o = {}) => ({id:uid(), type:"color", color:"#334155", color2:"#0f172a", mediaId:null, dur:3, trim:0, volume:1, transition:"none", fit:"cover", ...o});
 function newItem(type, o = {}){
@@ -1215,7 +1275,7 @@ const AI_TYPES = {
   voice:{label:"AIナレーション", media:"audio", model:"gemini-3.8-flash-tts", match:/tts/, hint:"読み上げる文章を入力"},
   music:{label:"AI音楽", media:"audio", model:"lyria-4", match:/lyria/, hint:"例：明るいカフェ風のインスト、30秒"}
 };
-const aiForm = {type:"image", prompt:{}, model:{}, aspect:{}, voice:"Kore", useImage:false, names:[]};
+const aiForm = {type:"image", quality:"mid", style:"", count:1, prompt:{}, model:{}, aspect:{}, voice:"Kore", useImage:false, names:[]};
 const aiJobs = [];
 let aiKey = "";
 try { aiKey = localStorage.getItem("ms-gemini-key") || ""; } catch {}
@@ -1258,6 +1318,8 @@ function aiRequest(type, prompt, ref){
   const body = {model:(aiForm.model[type] || AI_TYPES[type].model).trim(), input:prompt, response_format:{type:AI_TYPES[type].media}};
   if (type === "image") body.response_format.aspect_ratio = aiForm.aspect.image;
   if (type === "video") body.response_format.aspect_ratio = aiForm.aspect.video;
+  if (type === "image" && aiForm.quality !== "mid") body.response_format.image_size = aiForm.quality === "low" ? "512" : "2K";
+  if (type === "video" && aiForm.quality !== "mid") body.response_format.resolution = aiForm.quality === "low" ? "360p" : "1080p";
   if (type === "voice") body.generation_config = {speech_config:[{voice:aiForm.voice}]};
   if (type === "image" || type === "video") {
     let part = ref;
@@ -1300,15 +1362,18 @@ async function runAiJob(job, body){
   drawAiJobs();
 }
 let aiPollMs = 5000;
-function startAi(ref){
+function startAi(ref, {suffix = "", count = 1} = {}){
   const type = aiForm.type, prompt = (aiForm.prompt[type] || "").trim();
   if (!aiKey) return toast("APIキーを入力してください");
   if (!prompt) return toast("内容を入力してください");
   let body;
-  try { body = aiRequest(type, prompt, ref); } catch (e) { return toast(e.message); }
-  const job = {id:uid(), type, prompt, status:"running"};
-  aiJobs.unshift(job); drawAiJobs();
-  runAiJob(job, body);
+  try { body = aiRequest(type, prompt + suffix, ref); } catch (e) { return toast(e.message); }
+  for (let i = 0; i < count; i++) {
+    const job = {id:uid(), type, prompt, status:"running"};
+    aiJobs.unshift(job);
+    runAiJob(job, structuredClone(body));
+  }
+  drawAiJobs();
 }
 function placeAi(job, how){
   if (viewOnly) return toast("閲覧モードでは追加できません");
@@ -1351,7 +1416,10 @@ function resultCard(job){
   return box;
 }
 function drawAiJobs(){
-  for (const out of document.querySelectorAll(".aiJobs")) out.replaceChildren(...aiJobs.map(resultCard));
+  for (const out of document.querySelectorAll(".aiJobs")) {
+    if (!aiJobs.length && out.dataset.empty) out.replaceChildren(h("div", {class:"emptyart"}, h("i", {}, "🖼️"), h("b", {}, "作品はここに表示されます"), h("p", {}, "作りたいものを入力し、「生成」を押してください。")));
+    else out.replaceChildren(...aiJobs.map(resultCard));
+  }
 }
 function aiPanel(box){
   box.append(h("h3", {}, "AI生成（素材づくり）"));
@@ -1709,25 +1777,76 @@ const PRESETS = [
   {name:"ブランドモックアップ", type:"image", aspect:"4:5", icon:"🏙️", colors:["#0369a1","#f472b6"], prompt:"街角の屋外広告に〔ブランド名〕のポスターが掲示されているモックアップ写真。昼の自然光、写実的。"},
   {name:"商品の使用シーン動画", type:"video", aspect:"16:9", icon:"🍚", colors:["#9a3412","#fed7aa"], prompt:"キッチンで〔商品名〕を実際に使っている手元の動画。自然な動き、明るい室内。"},
   {name:"同じキャラで画像生成", type:"image", aspect:"1:1", icon:"🧑‍🎨", colors:["#1e293b","#94a3b8"], needsRef:true, prompt:"添付の画像と同じキャラクターを保ったまま、〔別の場面〕にいる様子を描いてください。"},
+  {name:"季節のクリスマス映画風", type:"video", aspect:"9:16", icon:"🎄", colors:["#7f1d1d","#14532d"], prompt:"雪の降るクリスマスの街を、架空の人物が楽しそうに歩く映画のような短い動画。あたたかいイルミネーション。"},
+  {name:"ゲレンデの演出動画", type:"video", aspect:"9:16", icon:"🎿", colors:["#0c4a6e","#e879f9"], prompt:"雪山で舞い上がる雪と光の演出の中、架空のスキーヤーがカメラに笑顔を向ける短い動画。"},
+  {name:"朝のひととき", type:"video", aspect:"9:16", icon:"☕", colors:["#78716c","#f5f5f4"], prompt:"朝日が差すテーブルで、〔飲み物〕をカップに注ぐ手元の静かな動画。"},
+  {name:"商品を手に持つ紹介画像", type:"image", aspect:"4:5", icon:"🧴", colors:["#0f766e","#99f6e4"], prompt:"架空の人物が〔商品名〕を手に持って微笑んでいる広告写真。単色の背景、明るい照明。"},
   {name:"開封動画", type:"video", aspect:"9:16", icon:"📦", colors:["#1e3a8a","#fb923c"], prompt:"机の上で〔商品名〕の箱を開ける手元の動画。真上からの視点、明るい照明。"}
 ];
-const lab = {tab:"make", ref:null};
+const lab = {tab:"make", ref:null, filter:"all"};
 function applyPreset(x){
   Object.assign(aiForm, {type:x.type}); aiForm.prompt[x.type] = x.prompt; aiForm.aspect[x.type] = x.aspect;
-  lab.tab = "make"; drawLab();
-  if (x.needsRef && !lab.ref) toast("左下の「＋」で、もとになる画像を添付してください");
+  lab.tab = "studio"; drawLab();
+  if (x.needsRef && !lab.ref) toast("「参考画像」で、もとになる画像を添付してください");
   $("homeMain").scrollTo({top:0, behavior:"smooth"});
 }
-const presetCards = () => h("div", {class:"presets"}, PRESETS.map(x => {
+const presetCards = (list = PRESETS) => h("div", {class:"presets"}, list.map(x => {
   const art = h("i", {}, x.icon); art.style.background = `linear-gradient(160deg, ${x.colors[0]}, ${x.colors[1]})`;
   return h("button", {onclick:() => applyPreset(x)}, art, x.name);
 }));
+function connectBox(){
+  if (window.claude?.use) return h("p", {class:"empty"}, "claude.ai のこのページは外部と通信できないため、AIは使えません。HTMLファイルをダウンロードしてブラウザで開くと使えます。");
+  const key = h("input", {type:"password", "aria-label":"APIキー", autocomplete:"off", placeholder:"Gemini APIキー", value:aiKey, oninput(){ aiKey = key.value.trim(); remember(); }});
+  const keep = h("input", {type:"checkbox", checked:(() => { try { return !!localStorage.getItem("ms-gemini-key"); } catch { return false; } })(), onchange(){ remember(); }});
+  const remember = () => { try { keep.checked && aiKey ? localStorage.setItem("ms-gemini-key", aiKey) : localStorage.removeItem("ms-gemini-key"); } catch { toast("キーを保存できませんでした"); } };
+  return h("details", {open:lab.showKey || !aiKey}, h("summary", {}, "接続の設定"), key, " ", h("label", {}, keep, " このブラウザに保存"), " ",
+    h("a", {href:"https://aistudio.google.com/apikey", target:"_blank", rel:"noopener"}, "APIキーを取得"),
+    h("p", {class:"empty"}, "入力した内容と添付画像はGoogleに送信されます。利用料金があなたのAPIキーに請求されることがあります。"));
+}
+async function setRef(file){
+  if (!file || !file.type.startsWith("image/")) return toast("画像ファイルを選んでください");
+  const img = new Image(), url = URL.createObjectURL(file);
+  try { const p = once(img, "load"); img.src = url; await p; lab.ref = {url, part:imagePart({el:img})}; drawLab(); } catch (e) { toast(e.message); }
+}
+const STYLES = {"":"スタイル：指定なし", "写真のように写実的":"写真風", "フラットなイラスト":"イラスト", "水彩画":"水彩", "立体的な3Dレンダリング":"3D", "日本のアニメ調":"アニメ調", "レトロな印刷物風":"レトロ", "余白の多いミニマルなデザイン":"ミニマル"};
+function studioView(){
+  const type = aiForm.type, T_ = AI_TYPES[type], audioType = type === "voice" || type === "music", visual = !audioType;
+  aiForm.aspect.image ||= "1:1"; aiForm.aspect.video ||= "9:16";
+  const seg = (label, k, on) => h("button", {class:on ? "on" : "", onclick(){ aiForm.type = k; drawLab(); }}, label);
+  const pick = (label, value, options, set) => { const e = h("select", {"aria-label":label, onchange(){ set(e.value); }}, Object.entries(options).map(([v, t]) => h("option", {value:v}, t))); e.value = value; return e; };
+  const same = list => Object.fromEntries(list.map(v => [v, v]));
+  const prompt = h("textarea", {rows:6, "aria-label":"作りたいもの", placeholder:visual ? "イメージを言葉で伝えてください" : type === "voice" ? "読み上げる文章を入力してください" : "作りたい音楽を説明してください", value:aiForm.prompt[type] || "", oninput(){ aiForm.prompt[type] = prompt.value; }});
+  const model = h("input", {type:"text", class:"full", "aria-label":"モデル", value:aiForm.model[type] || T_.model, onchange(){ aiForm.model[type] = model.value; }});
+  const left = h("div", {class:"left"},
+    h("div", {class:"seg"}, seg("画像", "image", type === "image"), seg("動画", "video", type === "video"), seg("音源", audioType ? type : "music", audioType)),
+    audioType ? h("div", {class:"seg"}, seg("音楽", "music", type === "music"), seg("ナレーション", "voice", type === "voice")) : "",
+    h("b", {}, "モデル"), model,
+    visual ? [h("b", {}, "品質"), pick("品質", aiForm.quality, {low:"低（速い）", mid:"中（標準）", high:"高"}, v => aiForm.quality = v)] : "",
+    h("div", {class:"prompt"}, prompt, h("div", {class:"labrow"},
+      visual ? pick("スタイル", aiForm.style, STYLES, v => aiForm.style = v) : "",
+      type === "voice" ? pick("声", aiForm.voice, same(["Kore","Puck","Charon","Orus"]), v => aiForm.voice = v) : "",
+      pick("枚数", String(aiForm.count), {1:"1件", 2:"2件", 3:"3件", 4:"4件"}, v => aiForm.count = +v),
+      type === "image" ? pick("比率", aiForm.aspect.image, same(["1:1","9:16","4:5","16:9","3:4","4:3"]), v => aiForm.aspect.image = v) : "",
+      type === "video" ? pick("比率", aiForm.aspect.video, same(["9:16","16:9"]), v => aiForm.aspect.video = v) : "")));
+  if (visual) {
+    const zone = h("div", {class:"drop",
+      ondragover(e){ e.preventDefault(); zone.classList.add("over"); }, ondragleave(){ zone.classList.remove("over"); },
+      ondrop(e){ e.preventDefault(); zone.classList.remove("over"); setRef(e.dataTransfer.files[0]); }},
+      lab.ref ? [h("img", {src:lab.ref.url, alt:"参考画像"}), h("button", {onclick(){ lab.ref = null; drawLab(); }}, "外す")]
+        : [h("p", {}, "参考画像をここにドロップするか、"), h("button", {async onclick(){ const [f] = await pickFiles("image/*"); if (f) setRef(f); }}, "参考画像を選択")]);
+    left.append(h("b", {}, "参考画像"), zone);
+  }
+  left.append(h("button", {class:"go", onclick:labSend}, "✨ 生成"), h("p", {class:"empty"}, "件数の分だけ生成し、料金もその分かかります。"), connectBox());
+  const right = h("div", {class:"results aiJobs"}); right.dataset.empty = "1";
+  return h("div", {class:"studio"}, left, right);
+}
 function labSend(){
   if (window.claude?.use) return toast("claude.ai のこのページではAI生成を使えません。HTMLファイルをダウンロードして開いてください");
   const prompt = aiForm.prompt[aiForm.type] || "";
   if (/〔.*?〕/.test(prompt)) return toast("〔 〕の部分を書き換えてください");
   if (!aiKey) { lab.showKey = true; drawLab(); return toast("下の欄にAPIキーを入力してください"); }
-  startAi(aiForm.type === "image" || aiForm.type === "video" ? lab.ref?.part : null);
+  const visual = aiForm.type === "image" || aiForm.type === "video", studio = lab.tab === "studio";
+  startAi(visual ? lab.ref?.part : null, {suffix:studio && visual && aiForm.style ? "（スタイル：" + aiForm.style + "）" : "", count:studio ? aiForm.count : 1});
 }
 function labComposer(){
   const type = aiForm.type, T_ = AI_TYPES[type], audioType = type === "voice" || type === "music";
@@ -1750,46 +1869,294 @@ function labComposer(){
       type === "video" ? pick("比率", aiForm.aspect.video, ["9:16","16:9"], v => aiForm.aspect.video = v) : "",
       type === "voice" ? pick("声", aiForm.voice, ["Kore","Puck","Charon","Orus"], v => aiForm.voice = v) : "",
       h("span", {class:"sp"}), model, h("button", {class:"go", title:"生成する", "aria-label":"生成する", onclick:labSend}, "→")));
-  if (window.claude?.use) box.append(h("p", {class:"empty"}, "claude.ai のこのページは外部と通信できないため、生成はできません。HTMLファイルをダウンロードしてブラウザで開くと使えます。"));
-  else {
-    const key = h("input", {type:"password", "aria-label":"APIキー", autocomplete:"off", placeholder:"Gemini APIキー", value:aiKey, oninput(){ aiKey = key.value.trim(); remember(); }});
-    const keep = h("input", {type:"checkbox", checked:(() => { try { return !!localStorage.getItem("ms-gemini-key"); } catch { return false; } })(), onchange(){ remember(); }});
-    const remember = () => { try { keep.checked && aiKey ? localStorage.setItem("ms-gemini-key", aiKey) : localStorage.removeItem("ms-gemini-key"); } catch { toast("キーを保存できませんでした"); } };
-    box.append(h("details", {open:lab.showKey || !aiKey}, h("summary", {}, "接続の設定"), key, " ", h("label", {}, keep, " このブラウザに保存"), " ",
-      h("a", {href:"https://aistudio.google.com/apikey", target:"_blank", rel:"noopener"}, "APIキーを取得"),
-      h("p", {class:"empty"}, "入力した内容と添付画像はGoogleに送信されます。利用料金があなたのAPIキーに請求されることがあります。")));
-  }
+  box.append(connectBox());
   return box;
 }
 async function drawLab(){
   const root = $("labSec");
   const tab = (k, label) => h("button", {class:lab.tab === k ? "on" : "", onclick(){ lab.tab = k; drawLab(); }}, label);
-  const head = h("div", {class:"labtabs"}, tab("make", "✨ 生成ラボ"), tab("presets", "プリセット"), tab("library", "ライブラリー"));
+  const head = h("div", {class:"labtabs"}, tab("make", "✨ 生成ラボ"), tab("studio", "スタジオ"), tab("presets", "プリセット"), tab("library", "ライブラリー"));
   if (lab.tab === "make") {
     root.replaceChildren(head,
       h("div", {class:"labhero"}, h("h1", {}, "思いついたものを、", h("em", {}, "かたちにしよう")), labComposer()),
       h("div", {class:"labbody"}, h("div", {class:"results aiJobs"}), h("h2", {}, "プリセットから始めよう"), h("p", {class:"empty"}, "選ぶと、種類・比率・指示文が入ります。〔 〕の部分は書き換えてください。"), presetCards()));
     drawAiJobs();
+  } else if (lab.tab === "studio") {
+    root.replaceChildren(head, studioView());
+    drawAiJobs();
   } else if (lab.tab === "presets") {
-    root.replaceChildren(head, h("div", {class:"labbody"}, h("h2", {}, "すべてのプリセット"), presetCards()));
+    const chip = (k, label) => h("button", {class:lab.filter === k ? "on" : "", onclick(){ lab.filter = k; drawLab(); }}, label);
+    const cards = presetCards(PRESETS.filter(x => lab.filter === "all" || x.type === lab.filter)); cards.classList.add("wrap");
+    root.replaceChildren(head, h("div", {class:"labbody"}, h("h2", {}, "プリセット"), h("div", {class:"chiprow"}, chip("all", "すべてのタイプ"), chip("image", "画像"), chip("video", "動画")), cards));
   } else {
     const grid = h("div", {class:"results"});
     root.replaceChildren(head, h("div", {class:"labbody"}, h("h2", {}, "ライブラリー"), grid));
     const recs = (await store("media", "getAll")).filter(r => r.ai).sort((a, b) => b.at - a.at);
     for (const r of recs) await loadMedia(r.id).catch(() => null);
     if (lab.tab !== "library") return;
-    grid.replaceChildren(...(recs.length ? recs.map(r => resultCard({type:r.ai, prompt:r.prompt || r.name, status:"done", mediaId:r.id})) : [h("p", {class:"empty"}, "生成した素材はここに並びます。")]));
+    grid.replaceChildren(...(recs.length ? recs.map(r => resultCard({type:r.ai, prompt:r.prompt || r.name, status:"done", mediaId:r.id})) : [h("div", {class:"emptyart"}, h("i", {}, "🗂️"), h("b", {}, "まだ表示するものがありません"), h("p", {}, "生成したものはすべてここに並びます。"), h("button", {class:"primary", onclick(){ lab.tab = "studio"; drawLab(); }}, "作成を始める"))]));
   }
+}
+
+/* ---------- ad maker ---------- */
+const adForm = {step:1, format:"post", brand:"", product:"", headline:"", offer:"", price:"", cta:"今すぐ購入", color:"#ea580c", url:"", photo:null, busy:false};
+const AD_FORMATS = {post:"正方形 1:1", story:"縦型 9:16", portrait:"縦長 4:5"};
+const isDark = hex => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114 < 150; };
+const shade = (hex, k) => "#" + [16, 8, 0].map(b => Math.round((parseInt(hex.slice(1), 16) >> b & 255) * k).toString(16).padStart(2, "0")).join("");
+function adDesigns(){
+  const f = adForm, ink = isDark(f.color) ? "#ffffff" : "#111827", offer = f.offer || "おすすめ", photo = f.photo && media.get(f.photo);
+  const make = (label, background, items) => {
+    const d = blank(f.format); d.name = (f.brand || f.product || "広告") + " - " + label;
+    d.clips = [newClip({dur:5, ...background})]; d.items = items.filter(Boolean);
+    return {label, design:d};
+  };
+  const picture = (y, maxW, maxH) => {
+    if (!photo) return null;
+    const [, W, H] = FORMATS[f.format]; let w = maxW, hh = w * W * photo.el.naturalHeight / photo.el.naturalWidth / H;
+    if (hh > maxH) { w *= maxH / hh; hh = maxH; }
+    return newItem("image", {mediaId:photo.id, dur:5, y, w, h:hh});
+  };
+  const text = (t, y, size, o) => t ? txt(t, 0, 5, y, size, {strokeW:0, ...o}) : null;
+  const pill = (y, color, w = .6) => newItem("shape", {shape:"pill", color, dur:5, y, w, h:.085});
+  const cta = (y, bg, fg) => f.cta ? [pill(y, bg), text(f.cta, y, .055, {color:fg})] : [];
+  return [
+    make("特典を大きく", {color:f.color, color2:shade(f.color, .55)}, [text(offer, .12, .15, {color:ink, h:.16}), text(f.headline, .25, .06, {color:ink}), picture(.55, .7, .42), ...cta(.84, "#ffffff", "#111827"), text(f.brand, .94, .05, {color:ink})]),
+    make("セール", {color:shade(f.color, .8), color2:f.color}, [text("セール", .16, .18, {color:"#ffffff", h:.18}), newItem("shape", {shape:"sparkle", color:"#ffffff", dur:5, x:.12, y:.08, w:.09, h:.06}), newItem("shape", {shape:"sparkle", color:"#ffffff", dur:5, x:.88, y:.25, w:.07, h:.05}),
+      picture(.55, .62, .4), f.price ? newItem("shape", {shape:"circle", color:"#fde047", dur:5, x:.2, y:.42, w:.28, h:.28 * FORMATS[f.format][1] / FORMATS[f.format][2]}) : null, text(f.price, .42, .045, {color:"#14532d", x:.2, w:.25}), text(f.product, .8, .065, {color:"#ffffff"}), ...cta(.91, "#111827", "#ffffff")]),
+    make("写真を大きく", photo ? {type:"image", mediaId:photo.id} : {color:"#334155", color2:"#0f172a"}, [text(f.headline || f.product, .14, .11, {color:"#fde047", strokeW:.18, stroke:"#111827", h:.2}), text(f.offer, .72, .09, {color:"#ffffff", bgOn:true, bg:f.color}), ...cta(.85, "#ffffff", "#111827"), text(f.brand, .94, .055, {color:"#ffffff", strokeW:.16, stroke:"#111827"})]),
+    make("シンプル", {color:"#fdf4ff", color2:"#fae8ff"}, [text(f.brand, .08, .05, {color:"#6b21a8"}), text(f.headline || f.product, .2, .09, {color:"#3b0764", font:"mincho", h:.16}), picture(.53, .6, .4), text([f.product, f.price].filter(Boolean).join("　"), .79, .05, {color:"#3b0764"}), ...cta(.9, f.color, ink)])
+  ];
+}
+/* ask Gemini to read the site and suggest the fields; everything stays editable */
+async function readSite(){
+  if (window.claude?.use) return toast("claude.ai のこのページではWebサイトを読み取れません。下の「手で入力する」を使ってください");
+  let url = adForm.url.trim();
+  if (!url) return toast("WebサイトのURLを入力してください");
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  if (!aiKey) { lab.showKey = true; drawAds(); return toast("APIキーを入力してください"); }
+  adForm.busy = true; drawAds();
+  try {
+    const res = await gemini("interactions", {model:(aiForm.model.text || "gemini-3.8-flash").trim(), tools:[{type:"url_context"}],
+      input:`次のWebサイトを読み、広告に使う情報をJSONだけで返してください。キーは brand, product, headline, offer, price, cta, color（#rrggbb）。サイトに書かれていない値は空文字にしてください。\n${url}`});
+    const out = outputText(res);
+    const data = JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1));
+    for (const k of ["brand","product","headline","offer","price","cta"]) if (typeof data[k] === "string" && data[k]) adForm[k] = data[k].slice(0, 60);
+    if (/^#[0-9a-f]{6}$/i.test(data.color)) adForm.color = data.color;
+    adForm.step = 2;
+    toast("読み取りました。内容を確認してください");
+  } catch (e) { toast("読み取れませんでした: " + e.message); }
+  adForm.busy = false; drawAds();
+}
+function drawAds(){
+  const root = $("adSec"), f = adForm;
+  const input = (k, label, ph) => { const e = h("input", {type:"text", "aria-label":label, placeholder:ph, value:f[k], oninput(){ f[k] = e.value; }}); return h("label", {}, label, e); };
+  const steps = h("div", {class:"steps"}, h("b", {class:f.step === 1 ? "on" : ""}, "1"), h("b", {class:f.step === 2 ? "on" : ""}, "2"));
+  if (f.step === 1) {
+    const url = h("input", {type:"url", "aria-label":"WebサイトのURL", placeholder:"www.example.co.jp", value:f.url, oninput(){ f.url = url.value; }});
+    root.replaceChildren(h("div", {class:"ads"}, steps, h("h1", {}, "お店の広告をすぐに作成"),
+      h("p", {}, "WebサイトのURLを入れるとAIが内容を読み取ります。サイトがなくても、手で入力して作れます。"),
+      h("div", {class:"card"}, h("b", {}, "Webサイトをお持ちですか？"), url,
+        h("button", {class:"go", disabled:f.busy, onclick:readSite}, f.busy ? "読み取り中…" : "サイトから作る"), connectBox()),
+      h("div", {class:"card"}, h("b", {}, "手で入力して作る"), h("p", {class:"empty"}, "AIもAPIキーも使いません。"), h("button", {class:"go", onclick(){ f.step = 2; drawAds(); }}, "手で入力する"))));
+    return;
+  }
+  const color = h("input", {type:"color", "aria-label":"メインカラー", value:f.color, oninput(){ f.color = color.value; }});
+  const format = h("select", {"aria-label":"サイズ", onchange(){ f.format = format.value; }}, Object.entries(AD_FORMATS).map(([v, t]) => h("option", {value:v}, t)));
+  format.value = f.format;
+  const results = h("div", {class:"adgrid"});
+  const show = () => results.replaceChildren(...adDesigns().map(({label, design}) => {
+    const cv = h("canvas", {width:480, height:Math.round(480 * design.h / design.w)});
+    paint(cv.getContext("2d"), design, 1, cv.width, cv.height, false);
+    return h("button", {onclick:() => create(design)}, cv, label);
+  }));
+  root.replaceChildren(h("div", {class:"ads"}, steps, h("h1", {}, "広告の内容を確認"),
+    h("div", {class:"card"}, input("brand", "お店・ブランド名", "例：みどり雑貨店"), input("product", "商品・サービス名", "例：マグカップ"), input("headline", "キャッチコピー", "例：毎日に小さな彩りを"), input("offer", "特典", "例：25%オフ"), input("price", "価格", "例：¥300から"), input("cta", "ボタンの文字", "例：今すぐ購入"),
+      h("p", {}, "メインカラー ", color), format,
+      h("p", {}, f.photo && media.get(f.photo) ? h("img", {src:media.get(f.photo).url, alt:"商品写真", style:"max-height:80px"}) : "", " ",
+        h("button", {async onclick(){ const [file] = await pickFiles("image/*"); if (!file) return; try { f.photo = (await addMediaFile(file, "image")).id; drawAds(); } catch (e) { toast(e.message); } }}, "商品写真を選ぶ")),
+      h("button", {class:"go", onclick:show}, "広告を作成")),
+    results, h("p", {}, h("button", {onclick(){ f.step = 1; drawAds(); }}, "戻る"))));
+  if (f.brand || f.product || f.headline || f.offer) show();
+}
+
+/* ---------- design types and describe-to-create ---------- */
+const DESIGN_TYPES = [
+  ["presentation","プレゼンテーション","📊","#fed7aa"], ["post","SNS","❤️","#fecdd3"], ["reel","動画","▶️","#f5d0fe"], ["code","コード","🖱️","#e9d5ff"],
+  ["doc","ドキュメント","📄","#bae6fd"], ["board","ホワイトボード","🟩","#bbf7d0"], ["logo","ロゴ","⭕","#bfdbfe"], ["poster","ポスター","🌴","#ddd6fe"], ["flyer","チラシ","📰","#fce7f3"]
+];
+const ask = {type:"post", text:"", quality:"high", ref:null, busy:false, mic:null};
+const HEX = /^#[0-9a-f]{6}$/i;
+const outputText = res => (res.steps || []).filter(x => x.type === "model_output").flatMap(x => x.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+/* turn the model's JSON into pages; every value is checked before use */
+function designFromData(kind, data, picture){
+  const d = blank(kind), pages = (Array.isArray(data?.pages) ? data.pages : []).filter(x => x && typeof x === "object").slice(0, 10);
+  if (!pages.length) throw new Error("内容を読み取れませんでした");
+  if (typeof data.title === "string" && data.title) d.name = data.title.slice(0, 40);
+  const color = (v, fb) => HEX.test(v) ? v : fb;
+  d.clips = []; d.items = [];
+  pages.forEach((pg, i) => {
+    const bg = color(pg.background, "#ffffff"), start = i * 5;
+    d.clips.push(newClip({color:bg, color2:color(pg.background2, bg), dur:5}));
+    for (const t of (Array.isArray(pg.texts) ? pg.texts : []).slice(0, 8)) {
+      if (!t || typeof t.text !== "string" || !t.text.trim()) continue;
+      const size = clamp(+t.size || .06, .02, .2), text = t.text.slice(0, 200);
+      d.items.push(txt(text, start, 5, clamp(Number.isFinite(+t.y) ? +t.y : .5, .05, .95), size, {color:color(t.color, isDark(bg) ? "#ffffff" : "#111827"), font:t.font === "mincho" ? "mincho" : "gothic", h:size * 1.6 * text.split("\n").length}));
+    }
+    if (i === 0 && picture) {
+      const ratio = picture.el.naturalHeight / picture.el.naturalWidth, w = Math.min(.6, .4 * d.h / (ratio * d.w));
+      d.items.push(newItem("image", {mediaId:picture.id, start, dur:5, y:.68, w, h:w * d.w * ratio / d.h}));
+    }
+  });
+  return d;
+}
+function showCode(html){
+  const csp = "<!DOCTYPE html><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:\">";
+  const page = csp + html.replace(/<!doctype[^>]*>/gi, "");
+  const frame = h("iframe", {class:"codeframe", sandbox:"allow-scripts", title:"生成したページのプレビュー"});
+  frame.srcdoc = page;
+  modal("生成したコード", h("div", {}, h("p", {class:"empty"}, "AIが書いたコードです。プレビューは外部との通信を止めた状態で動かしています。使う前に内容を確認してください。"), frame,
+    h("details", {}, h("summary", {}, "コードを見る"), h("textarea", {rows:12, style:"width:100%", readonly:true, "aria-label":"コード"}, html))),
+    [["HTMLを保存", () => saveFile("generated.html", new Blob([html], {type:"text/html"}))], ["閉じる", null, "primary"]]);
+}
+async function createBlank(){
+  const d = blank(ask.type), first = ask.text.trim();
+  if (first) d.items.push(txt(first.slice(0, 80), 0, 5, .3, .06, {color:"#111827"}));
+  if (ask.ref) d.items.push(newItem("image", {mediaId:ask.ref.id, dur:5, y:.65, w:.6, h:Math.min(.6, .6 * d.w * ask.ref.el.naturalHeight / ask.ref.el.naturalWidth / d.h)}));
+  ask.text = ""; ask.ref = null;
+  await create(d);
+}
+async function generateDesign(){
+  const want = ask.text.trim();
+  if (!want) return ask.type === "code" ? toast("作りたいものを入力してください") : createBlank();
+  if (window.claude?.use) return toast("claude.ai のこのページではAIを使えません。「AIを使わず作成」を使ってください");
+  if (!aiKey) { lab.showKey = true; drawAsk(); return toast("APIキーを入力するか、「AIを使わず作成」を使ってください"); }
+  const kind = ask.type, ref = ask.ref;
+  ask.busy = true; drawAsk();
+  try {
+    const instruction = kind === "code"
+      ? `次の依頼を満たす、1ファイルで完結するHTMLを書いてください。CSSとJavaScriptは中に書き、外部のファイルやURLは使わないでください。HTMLだけを返してください。\n依頼：${want}`
+      : `次の依頼から「${FORMATS[kind][0]}」（${FORMATS[kind][1]}×${FORMATS[kind][2]}px）の下書きを作り、JSONだけを返してください。形は {"title":"","pages":[{"background":"#rrggbb","background2":"#rrggbb","texts":[{"text":"","y":0.5,"size":0.07,"color":"#rrggbb","font":"gothic または mincho"}]}]}。y は上端0〜下端1の中心位置、size は高さに対する文字の大きさ（0.02〜0.2）。文字が重ならないように置き、ページ数は${kind === "presentation" ? "3〜6" : "1"}にしてください。依頼にない事実（価格や日付など）は作らないでください。\n依頼：${want}`;
+    const input = [{type:"text", text:instruction}]; if (ref) input.push(imagePart(ref));
+    const res = await gemini("interactions", {model:(aiForm.model.text || "gemini-3.8-flash").trim(), input, generation_config:{thinking_level:ask.quality}});
+    const out = outputText(res);
+    if (kind === "code") {
+      const fenced = /```(?:html)?\s*\n([\s\S]*?)```/i.exec(out), html = (fenced ? fenced[1] : out).trim();
+      if (!/<[a-z!]/i.test(html)) throw new Error("コードが返りませんでした");
+      showCode(html);
+    } else {
+      const d = designFromData(kind, JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1)), ref);
+      ask.text = ""; ask.ref = null; ask.busy = false;
+      if (homeTab === "home" && !$("home").hidden) return create(d);
+      await store("projects", "put", d); toast("下書きができました。最近開いた項目から開けます");
+    }
+  } catch (e) { toast("作成できませんでした: " + e.message); }
+  ask.busy = false;
+  if (!$("home").hidden) drawAsk();
+}
+function toggleMic(){
+  if (ask.mic) return ask.mic.stop();
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition, rec = new Speech();
+  rec.lang = "ja-JP"; rec.interimResults = false;
+  rec.onresult = e => { ask.text += [...e.results].map(r => r[0].transcript).join(""); drawAsk(); };
+  rec.onerror = () => toast("音声を聞き取れませんでした");
+  rec.onend = () => { ask.mic = null; drawAsk(); };
+  try { rec.start(); ask.mic = rec; toast("聞き取っています。音声はブラウザの音声認識サービスに送られることがあります"); drawAsk(); } catch { toast("音声入力を開始できません"); }
+}
+function drawAsk(){
+  const types = h("div", {class:"types"}, DESIGN_TYPES.map(([k, label, icon, bg]) =>
+    h("button", {class:ask.type === k ? "on" : "", "aria-pressed":String(ask.type === k), onclick(){ ask.type = k; drawAsk(); }}, h("i", {style:"background:" + bg}, icon), label)));
+  const text = h("textarea", {rows:2, "aria-label":"作りたいものの説明", placeholder:"上からデザインタイプを選び、作りたいものを説明してください", value:ask.text, oninput(){ ask.text = text.value; }});
+  const quality = h("select", {"aria-label":"AIの品質", onchange(){ ask.quality = quality.value; }}, h("option", {value:"high"}, "高品質"), h("option", {value:"low"}, "標準（速い）"));
+  quality.value = ask.quality;
+  const mic = (window.SpeechRecognition || window.webkitSpeechRecognition) && !window.claude?.use ? h("button", {class:"mic" + (ask.mic ? " on" : ""), "aria-label":"音声入力", title:"音声入力", onclick:toggleMic}, "🎤") : "";
+  const row = h("div", {class:"row"},
+    h("button", {"aria-label":"画像を添付", title:"画像を添付", async onclick(){ const [f] = await pickFiles("image/*"); if (!f) return; try { ask.ref = await addMediaFile(f, "image"); drawAsk(); } catch (e) { toast(e.message); } }}, "＋"),
+    ask.ref ? h("button", {onclick(){ ask.ref = null; drawAsk(); }}, "画像を添付中 ×") : "",
+    ask.type === "code" ? "" : h("button", {class:"blankbtn", onclick:createBlank}, "AIを使わず作成"),
+    quality, mic, h("button", {class:"send", disabled:ask.busy, "aria-label":"AIで作成", onclick:generateDesign}, ask.busy ? "作成中…" : "AIで作成 →"));
+  const needKey = lab.showKey && !aiKey;
+  $("askSec").replaceChildren(types, h("div", {class:"askbox"}, h("div", {class:"ask"}, text, row, needKey ? connectBox() : "")));
+}
+
+/* ---------- apps ---------- */
+const appView = {cat:"おすすめ", q:""};
+async function withPicture(then){
+  const [f] = await pickFiles("image/*"); if (!f) return;
+  try {
+    const m = await addMediaFile(f, "image"), W = m.el.naturalWidth || 1080, H = m.el.naturalHeight || 1080, k = Math.min(1, 2400 / Math.max(W, H));
+    const d = blank("post"); d.kind = "custom"; d.w = Math.max(2, Math.round(W * k)); d.h = Math.max(2, Math.round(H * k)); d.name = (f.name || "画像").replace(/\.\w+$/, "").slice(0, 40);
+    d.items = [newItem("image", {mediaId:m.id, dur:5, w:1, h:1})];
+    await create(d);
+    if (then) { sel = {list:"items", id:d.items[0].id}; refresh(); then(find()); }
+  } catch (e) { toast(e.message || "読み込めませんでした"); }
+}
+async function newWith(kind, panel){ await create(blank(kind)); panelName = null; openPanel(panel); }
+function toStudio(type){ homeTab = "lab"; lab.tab = "studio"; aiForm.type = type; drawHome(); $("homeMain").scrollTo({top:0}); }
+function formDialog(title, fields, note, done){
+  const inputs = fields.map(([label, ph, rows]) => h(rows ? "textarea" : "input", {"aria-label":label, placeholder:ph, rows:rows || null, style:"width:100%"}));
+  modal(title, h("div", {}, fields.map(([label], i) => h("label", {}, label, inputs[i])), h("p", {class:"empty"}, note)),
+    [["キャンセル"], ["作成", () => done(inputs.map(e => e.value.trim())), "primary"]]);
+}
+function carouselDialog(){
+  formDialog("カルーセルを作成", [["表紙のタイトル", "例：春のおすすめ3選"], ["各ページの文章（1行が1ページ）", "例：\n1つめ\n2つめ\n3つめ", 6]], "正方形のページを並べて作ります。AIは使いません。", ([title, body]) => {
+    const lines = body.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 9), colors = ["#4338ca","#0f766e","#be123c","#a16207"];
+    if (!title && !lines.length) return toast("タイトルか文章を入力してください");
+    const d = designFromData("post", {title:title || "カルーセル", pages:[title, ...lines].filter(Boolean).map((t, i, all) => ({background:colors[i % 4], texts:[{text:t, y:.48, size:i ? .065 : .09, color:"#ffffff"}, {text:`${i + 1} / ${all.length}`, y:.92, size:.035, color:"#ffffff"}]}))}, null);
+    create(d);
+  });
+}
+function inviteDialog(){
+  formDialog("招待状を作成", [["イベント名", "例：誕生日パーティー"], ["日時", "例：3月1日 18:00"], ["場所", "例：〇〇カフェ"], ["ひとこと", "例：ぜひ来てください"]], "画像として書き出して送ります。出欠を集める機能はありません。", ([name, when, where, note]) => {
+    create(designFromData("story", {title:(name || "招待状"), pages:[{background:"#fbcfe8", background2:"#fde68a", texts:[{text:"INVITATION", y:.16, size:.045, color:"#831843", font:"mincho"}, {text:name || "イベント名", y:.34, size:.06, color:"#831843", font:"mincho"}, {text:when, y:.55, size:.038, color:"#1f2937"}, {text:where, y:.63, size:.038, color:"#1f2937"}, {text:note, y:.82, size:.032, color:"#831843"}]}]}, null));
+  });
+}
+const APP_CATS = ["おすすめ","AI生成","デザイン","オーディオとナレーション","テキストスタイリング","ファイルとデータ"];
+const APP_LIST = [
+  ["AI画像生成", "言葉や参考画像から画像を作る", "🖼️", "#ddd6fe", ["おすすめ","AI生成"], () => toStudio("image")],
+  ["AI動画生成", "言葉や参考画像から動画を作る", "🎬", "#fbcfe8", ["おすすめ","AI生成"], () => toStudio("video")],
+  ["AI音楽生成", "説明した雰囲気の音楽を作る", "🎵", "#bfdbfe", ["AI生成","オーディオとナレーション"], () => toStudio("music")],
+  ["AIナレーション", "文章を読み上げる音声を作る", "🎙️", "#a7f3d0", ["おすすめ","AI生成","オーディオとナレーション"], () => toStudio("voice")],
+  ["かんたんBGM", "ブラウザで合成する簡単な音（AI不使用）", "🎹", "#fde68a", ["オーディオとナレーション"], () => newWith("reel", "apps")],
+  ["広告作成", "特典や写真から広告案を4つ作る", "📣", "#fed7aa", ["おすすめ","デザイン"], () => { homeTab = "ads"; drawHome(); }],
+  ["カルーセル作成", "1行を1ページにして並べる", "🧩", "#e9d5ff", ["おすすめ","デザイン","テキストスタイリング"], carouselDialog],
+  ["招待状", "日時と場所を入れて招待画像を作る", "💌", "#fef3c7", ["おすすめ","デザイン"], inviteDialog],
+  ["手書き", "ペンで描く、署名を入れる", "✍️", "#e2e8f0", ["デザイン"], () => newWith("post", "tool")],
+  ["文字スタイル", "見出しの組み合わせから選ぶ", "🔤", "#ccfbf1", ["テキストスタイリング"], () => newWith("post", "text")],
+  ["背景透過", "写真の背景を消す", "✂️", "#dbeafe", ["おすすめ","ファイルとデータ"], () => withPicture(backgroundDialog)],
+  ["画像の調整", "明るさ、色味、ぼかしを変える", "🎚️", "#f5d0fe", ["ファイルとデータ"], () => withPicture(adjustDialog)],
+  ["画像・SVGの取り込み", "Figmaなどから書き出したSVGやPNGを開く", "📥", "#d9f99d", ["おすすめ","ファイルとデータ"], () => withPicture()]
+];
+function drawApps(){
+  const root = $("appSec"), grid = h("div", {class:"appgrid"});
+  const fill = () => {
+    const word = appView.q.trim().toLowerCase();
+    const list = APP_LIST.filter(a => word ? (a[0] + a[1]).toLowerCase().includes(word) : a[4].includes(appView.cat));
+    grid.replaceChildren(...(list.length ? list.map(([name, desc, icon, bg,, run]) => h("button", {onclick:run}, h("i", {style:"background:" + bg}, icon), h("span", {}, h("b", {}, name), h("small", {}, desc))))
+      : [h("p", {class:"empty"}, "一致するアプリはありません。")]));
+  };
+  const search = h("input", {type:"search", "aria-label":"アプリを検索", placeholder:"アプリを検索", value:appView.q, oninput(){ appView.q = search.value; fill(); }});
+  root.replaceChildren(
+    h("div", {class:"banner"}, h("h1", {}, "書き出したデザインを取り込んで編集"), h("p", {}, "FigmaなどからSVGやPNGで書き出したファイルを開けます。取り込んだものは1枚の画像になり、レイヤーは分かれません。"), h("button", {class:"primary", onclick:() => withPicture()}, "ファイルを取り込む")),
+    h("div", {class:"apphead"}, search, APP_CATS.map(c => h("button", {class:appView.cat === c ? "on" : "", onclick(){ appView.cat = c; appView.q = ""; drawApps(); }}, c))),
+    grid,
+    h("p", {class:"empty", style:"padding:0 28px 28px"}, "どれもこのアプリの中の機能です。Gmail・Notion・Google Driveなど外部サービスとの連携はありません。"));
+  fill();
 }
 
 async function drawHome(){
   const q = $("search").value.trim().toLowerCase();
   $("tabHome").classList.toggle("on", homeTab === "home"); $("tabTpl").classList.toggle("on", homeTab === "tpl");
-  const inLab = homeTab === "lab";
+  const inLab = homeTab === "lab", inAds = homeTab === "ads", inApps = homeTab === "apps";
+  $("appSec").hidden = !inApps;
+  $("askSec").hidden = homeTab !== "home";
   $("labSec").hidden = !inLab;
-  for (const e of [document.querySelector("#homeMain .hero"), $("shortcuts"), $("tplSec")]) e.hidden = inLab;
+  $("adSec").hidden = !inAds;
+  for (const e of [document.querySelector("#homeMain .hero"), $("shortcuts"), $("tplSec")]) e.hidden = inLab || inAds || inApps;
   $("recentSec").hidden = homeTab !== "home";
   if (inLab) return drawLab();
+  if (inAds) return drawAds();
+  if (inApps) return drawApps();
+  if (homeTab === "home") drawAsk();
   const all = (await store("projects", "getAll")).filter(p => !p.isTemplate && !p.trashed).sort((a, b) => b.updated - a.updated);
   const folders = [...new Set(all.map(p => p.folder).filter(Boolean))];
   if (homeFilter !== "all" && homeFilter !== "fav" && !folders.includes(homeFilter.slice(2))) homeFilter = "all";
@@ -2007,18 +2374,20 @@ $("homeRail").append(
   railButton("folder", "プロジェクト", () => { homeTab = "home"; drawHome().then(() => $("recentSec").scrollIntoView({behavior:"smooth"})); }),
   railButton("tpl", "テンプレート", () => { homeTab = "tpl"; drawHome(); }),
   railButton("spark", "AI生成", () => { homeTab = "lab"; drawHome(); $("homeMain").scrollTo({top:0}); }),
+  railButton("ad", "広告作成", () => { homeTab = "ads"; drawHome(); $("homeMain").scrollTo({top:0}); }),
+  railButton("apps", "アプリ", () => { homeTab = "apps"; drawHome(); $("homeMain").scrollTo({top:0}); }),
   railButton("trash", "ゴミ箱", trashDialog));
 for (const [k, icon, label] of [["tpl","tpl","テンプレート"],["shape","shape","素材"],["text","text","テキスト"],["brand","brand","ブランド"],["up","upload","アップロード"],["tool","tool","ツール"],["proj","folder","プロジェクト"],["apps","apps","アプリ"]]) {
   const b = railButton(icon, label, () => openPanel(k)); b.dataset.k = k; $("editRail").append(b);
 }
 {
   const icon = (k) => { const [, w, hh] = FORMATS[k], i = h("i"); const s = 56 / Math.max(w, hh); i.style.width = w * s + "px"; i.style.height = hh * s + "px"; return h("span", {class:"shape-ic"}, i); };
-  $("shortcuts").append(...Object.keys(FORMATS).map(k => h("button", {onclick:() => create(blank(k))}, icon(k), FORMATS[k][0])));
+  $("shortcuts").append(...["reel","short","story","post","card","wide","portrait"].map(k => h("button", {onclick:() => create(blank(k))}, icon(k), FORMATS[k][0])));
 }
 $("tabHome").onclick = () => { homeTab = "home"; drawHome(); };
 $("tabTpl").onclick = () => { homeTab = "tpl"; drawHome(); };
 $("search").oninput = drawHome;
-$("goHome").onclick = showHome;
+$("goHome").onclick = () => { homeTab = "home"; showHome(); };
 $("fileBtn").onclick = fileMenu;
 $("resizeBtn").onclick = resizeDialog;
 $("previewBtn").onclick = preview;
@@ -2072,6 +2441,7 @@ addEventListener("keydown", e => {
   }
 });
 new ResizeObserver(fitStage).observe($("stageWrap"));
+for (const type of ["dragover","drop"]) addEventListener(type, e => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
 addEventListener("pagehide", () => { if (P) save(); });
 applySettings();
 drawHome();
