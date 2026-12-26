@@ -38,7 +38,7 @@ Gmail / Google Calendar / Fireflies は、Claude の「コネクタ」を有効�
 1. vault のフォルダで `claude` を起動し、`firecrawl` MCP サーバーの使用を承認する
 2. `/mcp` で `firecrawl` が接続済みになっていることを確認する
 
-- APIキーなしで使える: `firecrawl_scrape` / `firecrawl_search` / `firecrawl_parse`(回数制限あり)
+- APIキーなしで使える: `firecrawl_scrape` / `firecrawl_search` / `firecrawl_parse`(回数制限あり。1日の上限に達するとエラーになり、`/digest` は通常の Web 取得に切り替える)
 - `crawl` や `map` などを使う場合や制限を上げる場合は APIキーが必要。`.mcp.json` の `firecrawl` に次の `headers` を追加し、`claude` を起動する前に環境変数 `FIRECRAWL_API_KEY` を設定する(キーをファイルに直接書かない)
 
 ```json
