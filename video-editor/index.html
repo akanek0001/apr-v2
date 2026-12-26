@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ミニスタジオ</title>
-<meta name="claude:search" content="ブラウザだけで動く動画・画像の編集アプリです。テンプレートを選び、文字や図形、写真、動画、音声をタイムラインに並べて、動画やPNG画像として書き出せます。ホーム画面と編集画面があるシンプルな動画エディタです。">
+<meta name="claude:search" content="ブラウザだけで動く動画・画像の編集アプリです。テンプレートを選び、文字や図形、写真、動画、音声をタイムラインに並べて、動画やPNG画像として書き出せます。背景透過や書式コピーなどの編集と、ファイルを直接開いた場合は自分のAPIキーを使うAI素材生成にも対応します。ホーム画面と編集画面があるシンプルな動画エディタです。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--ink:#17202e;--sub:#667085;--line:#e4e7ee;--bg:#f4f5f8;--card:#fff;--ac:#0f766e;--ac2:#4338ca;--soft:#e6f4f2}
@@ -69,6 +69,15 @@ h2{font-size:20px;margin:22px 0 12px}
 #panel .add{width:100%;background:var(--ac2);border-color:var(--ac2);color:#fff;padding:10px;margin-bottom:12px}
 #panel .sty1{font-size:22px;font-weight:800}
 #panel .sty2{font-size:16px;font-weight:700}
+#panel textarea.full,#panel select.full,#panel input.full{width:100%;margin-bottom:8px}
+#panel .chips button.on{background:var(--ac2);border-color:var(--ac2);color:#fff}
+#panel .check{display:block;font-size:13px;margin-bottom:8px}
+#panel details{margin-bottom:14px}#panel summary{cursor:pointer;font-size:13px;margin-bottom:8px}
+.job{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
+.job b,.job small{display:block;overflow-wrap:anywhere}
+.job img,.job video,.job audio{display:block;width:100%;max-height:220px;object-fit:contain;margin:6px 0}
+#panel .job img{max-height:220px}
+.job .row2{display:flex;gap:6px}.job .err{color:#b42318;font-size:13px;overflow-wrap:anywhere}
 #float{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:8;display:flex;gap:2px;background:#fff;border-radius:12px;box-shadow:0 4px 18px #0003;padding:4px;white-space:nowrap}
 #float button{border:0;padding:4px 10px;font-size:13px}
 #center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -80,6 +89,10 @@ h2{font-size:20px;margin:22px 0 12px}
 #stageBox{position:relative;box-shadow:0 8px 30px #0002;background:#000}
 #stage{display:block;width:100%;height:100%;touch-action:none}
 #stageBox.drawing #stage{cursor:crosshair}
+#stageBox.painting #stage{cursor:copy}
+.modal.clear{background:transparent;align-items:flex-end;justify-content:flex-end}
+.modal.clear>div{width:300px;box-shadow:0 8px 30px #0004}
+.checker{background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/20px 20px}
 #selbox{position:absolute;border:2px solid var(--ac2);pointer-events:none;z-index:5}
 #selbox i{position:absolute;pointer-events:auto;touch-action:none;background:#fff;border:2px solid var(--ac2);width:14px;height:14px;margin:-7px;border-radius:50%;cursor:nwse-resize}
 #selbox i.side{width:10px;height:18px;margin:-9px -5px;border-radius:5px;cursor:ew-resize}
@@ -404,6 +417,12 @@ const total = p => Math.max(.5, p.clips.reduce((a, c) => a + c.dur, 0));
 
 /* ---------- drawing ---------- */
 const FONTS = {gothic:'"Hiragino Sans","Noto Sans JP",Meiryo,sans-serif', mincho:'"Hiragino Mincho ProN","Noto Serif JP",serif', round:'"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",Meiryo,sans-serif', mono:'ui-monospace,Menlo,monospace'};
+const canFilter = typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
+function filterOf(adj, W){
+  if (!adj) return "none";
+  const {b = 100, c = 100, s = 100, blur = 0, gray = 0, sepia = 0} = adj;
+  return `brightness(${b}%) contrast(${c}%) saturate(${s}%) grayscale(${gray}%) sepia(${sepia}%) blur(${blur * W / 1080}px)`;
+}
 function drawClipBase(g, c, W, H){
   const m = c.mediaId && media.get(c.mediaId);
   if (c.type === "color" || !m) {
@@ -415,7 +434,9 @@ function drawClipBase(g, c, W, H){
   g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
   if (!sw) return;
   const s = (c.fit === "contain" ? Math.min : Math.max)(W / sw, H / sh);
+  g.save(); g.filter = filterOf(c.adj, W);
   g.drawImage(m.el, (W - sw * s) / 2, (H - sh * s) / 2, sw * s, sh * s);
+  g.restore();
 }
 function wrapLines(g, text, max){
   const out = [];
@@ -456,7 +477,7 @@ function drawItem(g, it, t, W, H, animate){
         sx = sy = 0; cw = src.width; ch = src.height;
       }
       const radius = (it.radius || 0) * Math.min(w, hh);
-      g.save(); g.beginPath(); g.roundRect(-w / 2, -hh / 2, w, hh, radius); g.clip(); g.drawImage(src, sx, sy, cw, ch, -w / 2, -hh / 2, w, hh); g.restore();
+      g.save(); g.beginPath(); g.roundRect(-w / 2, -hh / 2, w, hh, radius); g.clip(); g.filter = filterOf(it.adj, W); g.drawImage(src, sx, sy, cw, ch, -w / 2, -hh / 2, w, hh); g.restore();
       if (it.borderW > 0) { g.lineWidth = it.borderW * Math.min(W, H); g.strokeStyle = it.borderColor || "#ffffff"; g.beginPath(); g.roundRect(-w / 2, -hh / 2, w, hh, radius); g.stroke(); }
     }
   } else if (it.type === "draw") {
@@ -832,6 +853,129 @@ function split(){
   target.dur = at; P[list].splice(P[list].indexOf(target) + 1, 0, b); commit();
 }
 
+/* ---------- style, transparency, adjustments ---------- */
+const STYLE = ["color","size","font","bold","stroke","strokeW","bg","bgOn","align","opacity","anim","radius","borderW","borderColor","adj"];
+let painting = null, styleRef = null, itemClip = null;
+function copyStyle(){
+  const o = find(); if (!o) return;
+  styleClip = sel.list === "clips" ? {adj:structuredClone(o.adj || {})} : Object.fromEntries(STYLE.filter(k => o[k] !== undefined).map(k => [k, structuredClone(o[k])]));
+  painting = o.id; $("stageBox").classList.add("painting");
+  toast("書式をコピーしました。付けたい素材をキャンバス上でクリックしてください"); drawProps();
+}
+function pasteStyle(target = find(), list = sel?.list){
+  if (!styleClip || !target || viewOnly) return;
+  if (target.locked) return toast("ロックを解除してから貼り付けてください");
+  if (list === "clips") { if (!styleClip.adj) return; target.adj = structuredClone(styleClip.adj); }
+  else Object.assign(target, structuredClone(styleClip));
+  commit();
+}
+function stopPainting(){ painting = null; $("stageBox").classList.remove("painting"); }
+function copyItem(){ const o = find(); if (o) { itemClip = {list:sel.list, data:structuredClone(o)}; toast("コピーしました"); } }
+function pasteItem(){
+  if (!itemClip || viewOnly) return;
+  const c = {...structuredClone(itemClip.data), id:uid(), locked:false};
+  if (itemClip.list === "items") {
+    const starts = clipStarts(P), i = starts.findLastIndex(x => T >= x);
+    c.start = round(starts[i]); c.x += .03; c.y += .03;
+  }
+  if (itemClip.list === "audios") c.start = round(T);
+  P[itemClip.list].push(c); sel = {list:itemClip.list, id:c.id}; commit();
+}
+function adjustDialog(o){
+  if (!canFilter) return modal("画像の調整", h("p", {}, "このブラウザは画像の調整に対応していません。Chrome や Edge で開くと使えます。"), [["閉じる"]]);
+  const before = o.adj && structuredClone(o.adj);
+  const now = {b:100, c:100, s:100, blur:0, gray:0, sepia:0, ...before};
+  const spec = [["b","明るさ",0,200],["c","コントラスト",0,200],["s","鮮やかさ",0,200],["blur","ぼかし",0,30],["gray","白黒",0,100],["sepia","セピア",0,100]];
+  const inputs = spec.map(([k, label, min, max]) => h("input", {type:"range", min, max, value:now[k], "aria-label":label, style:"width:60%", oninput(){ now[k] = +this.value; o.adj = {...now}; render(); }}));
+  const undo = () => { if (before) o.adj = before; else delete o.adj; render(); };
+  modal("画像の調整", h("div", {}, spec.map(([, label], i) => h("p", {}, inputs[i], " " + label))),
+    [["キャンセル", undo], ["元の見た目", () => { undo(); delete o.adj; commit(); }], ["決定", () => { o.adj = {...now}; commit(); }, "primary"]]);
+  /* a see-through backdrop, so the change shows on the canvas while dragging */
+  document.body.lastElementChild.classList.add("clear");
+}
+/* make pixels that connect to the edge and match the edge colour transparent */
+function cutBackground(img, tolerance){
+  const k = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = h("canvas", {width:Math.round(img.naturalWidth * k), height:Math.round(img.naturalHeight * k)});
+  const g = c.getContext("2d", {willReadFrequently:true}); g.drawImage(img, 0, 0, c.width, c.height);
+  const data = g.getImageData(0, 0, c.width, c.height), px = data.data, W = c.width, H = c.height;
+  const edge = [];
+  for (let x = 0; x < W; x++) edge.push(x, (H - 1) * W + x);
+  for (let y = 1; y < H - 1; y++) edge.push(y * W, y * W + W - 1);
+  const ref = [0, 1, 2].map(ch => { const v = edge.map(i => px[i * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; });
+  const dist = i => Math.hypot(px[i * 4] - ref[0], px[i * 4 + 1] - ref[1], px[i * 4 + 2] - ref[2]);
+  const seen = new Uint8Array(W * H), stack = new Int32Array(W * H);
+  let top = 0;
+  const visit = i => { if (!seen[i]) { seen[i] = 1; if (dist(i) <= tolerance) stack[top++] = i; else if (dist(i) <= tolerance * 1.4) px[i * 4 + 3] *= (dist(i) - tolerance) / (tolerance * .4); } };
+  edge.forEach(visit);
+  while (top) {
+    const i = stack[--top], x = i % W; px[i * 4 + 3] = 0;
+    if (x > 0) visit(i - 1); if (x < W - 1) visit(i + 1);
+    if (i >= W) visit(i - W); if (i < W * (H - 1)) visit(i + W);
+  }
+  g.putImageData(data, 0, 0);
+  return c;
+}
+async function swapPicture(o, blob, name){
+  const m = await addMediaFile(new File([blob], name, {type:blob.type}), "image");
+  o.orig ||= o.mediaId; o.mediaId = m.id;
+  commit();
+}
+const imagePart = m => {
+  const k = Math.min(1, 1536 / Math.max(m.el.naturalWidth, m.el.naturalHeight));
+  const c = h("canvas", {width:Math.round(m.el.naturalWidth * k), height:Math.round(m.el.naturalHeight * k)});
+  c.getContext("2d").drawImage(m.el, 0, 0, c.width, c.height);
+  return {type:"image", mime_type:"image/png", data:c.toDataURL("image/png").split(",")[1]};
+};
+const aiAvailable = () => {
+  if (window.claude?.use) { toast("claude.ai のこのページではAI機能を使えません。HTMLファイルを開いて使ってください"); return false; }
+  if (!aiKey) { toast("APIキーが必要です。「アプリ」の接続の設定で入力してください"); if (panelName !== "apps") openPanel("apps"); return false; }
+  return true;
+};
+const aiBusy = new Set();
+/* edit a picture on the canvas with Gemini and put the result back in its place */
+async function aiEditPicture(o, input, format, label){
+  if (aiBusy.has(o.id)) return toast("処理中です");
+  aiBusy.add(o.id); toast(label + "中です…");
+  const project = P;
+  try {
+    const res = await gemini("interactions", {model:(aiForm.model.image || AI_TYPES.image.model).trim(), input, response_format:{type:"image", ...format}});
+    const found = (res.steps || []).filter(s => s.type === "model_output").flatMap(s => s.content || []).findLast(c => c.type === "image");
+    if (!found) throw new Error("画像が返りませんでした（状態: " + (res.status || "不明") + "）");
+    const blob = await contentBlob(found, "image");
+    if (P !== project || !P.items.concat(P.clips).includes(o)) return toast(label + "の結果は、素材が変わったため反映しませんでした");
+    await swapPicture(o, blob, label + ".png");
+    toast(label + "が完了しました");
+  } catch (e) { toast(label + "に失敗しました: " + e.message); }
+  finally { aiBusy.delete(o.id); }
+}
+function backgroundDialog(o){
+  const m = media.get(o.mediaId); if (!m) return;
+  const view = h("canvas", {class:"checker", style:"max-width:100%;max-height:45vh;display:block;margin:auto"});
+  let result;
+  const range = h("input", {type:"range", min:5, max:150, value:40, "aria-label":"消す強さ", style:"width:60%"});
+  const preview = () => { result = cutBackground(m.el, +range.value); view.width = result.width; view.height = result.height; view.getContext("2d").drawImage(result, 0, 0); };
+  range.addEventListener("change", preview);
+  preview();
+  modal("背景透過", h("div", {}, view, h("p", {}, range, " 消す強さ"),
+      h("p", {class:"empty"}, "「この結果を使う」は、ふちの色とつながった部分を消します（無料・単色に近い背景向き）。写真の背景には「AIで透過」を使ってください（画像がGoogleに送信され、料金がかかることがあります）。")),
+    [["キャンセル"],
+     ["AIで透過", () => { if (aiAvailable()) aiEditPicture(o, [{type:"text", text:"Remove the background. Keep the main subject exactly as it is and make everything else transparent."}, imagePart(m)], {background:"transparent", mime_type:"image/png"}, "背景透過"); }],
+     ["この結果を使う", () => result.toBlob(b => swapPicture(o, b, "背景透過.png").catch(e => toast(e.message)), "image/png"), "primary"]]);
+}
+function styleMenu(o){
+  const m = media.get(o.mediaId), ref = styleRef && media.get(styleRef);
+  const item = (label, fn, off) => h("button", {class:"full", disabled:!!off, onclick(){ this.closest(".modal").remove(); fn(); }}, label);
+  modal("スタイル", h("div", {},
+    item("書式をコピー", copyStyle),
+    item("書式を貼り付け", () => pasteStyle(), !styleClip),
+    o.mediaId && (o.type === "image") ? item("✨ ビジュアルスタイルをコピー", () => { styleRef = o.mediaId; toast("コピーしました。別の画像の「スタイル」から適用してください"); }) : "",
+    o.mediaId && (o.type === "image") ? item("✨ ビジュアルスタイルを適用（AI）", () => {
+      if (aiAvailable()) aiEditPicture(o, [{type:"text", text:"1枚目の画像の構図と内容は変えずに、2枚目の画像の色合い・質感・雰囲気を適用してください。"}, imagePart(m), imagePart(ref)], {}, "スタイル適用");
+    }, !ref || ref === m) : "",
+    o.mediaId && (o.type === "image") ? h("p", {class:"empty"}, "ビジュアルスタイルはAIで描き直すため、人物の見た目が予期せず変わることがあります。2枚の画像はGoogleに送信されます。") : ""), [["閉じる"]]);
+}
+
 /* ---------- properties ---------- */
 function field(obj, key, label, type, extra = {}){
   const scale = extra.scale || 1;
@@ -861,11 +1005,15 @@ function drawProps(){
     else add(field(o, "fit", "配置", "select", {options:{cover:"画面いっぱい", contain:"全体を表示"}}));
     if (o.type === "video") add(field(o, "volume", "音量", "range", {min:0, max:100, scale:100}));
     add(h("button", {onclick:() => replaceClip(o)}, "写真・動画に差し替え"));
+    if (o.type !== "color") add(h("button", {onclick:() => adjustDialog(o)}, "画像の調整"), h("button", {onclick:copyStyle}, "書式コピー"), h("button", {disabled:!styleClip?.adj, onclick:() => pasteStyle()}, "書式を貼り付け"));
     if (P.clips.indexOf(o) < P.clips.length - 1) add(field(o, "transition", "次への切り替え", "select", {options:TRANS}));
   } else if (sel.list === "audios") {
     add(field(o, "volume", "音量", "range", {min:0, max:100, scale:100}), field(o, "start", "開始(秒)", "number", {min:0, max:600, step:.1}),
       field(o, "dur", "長さ(秒)", "number", {min:.3, max:600, step:.1}), field(o, "fade", "フェードアウト(秒)", "number", {min:0, max:10, step:.5}));
   } else {
+    if (o.type === "image") add(h("button", {onclick:() => adjustDialog(o)}, "画像の調整"), h("button", {onclick:() => backgroundDialog(o)}, "背景透過"),
+      h("button", {disabled:!o.orig, onclick(){ o.mediaId = o.orig; delete o.orig; commit(); }}, "元の画像に戻す"));
+    add(field(o, "opacity", "透過（不透明度）", "range", {min:5, max:100, scale:100}), h("button", {onclick:() => styleMenu(o)}, "スタイル"), h("button", {class:painting ? "on" : "", onclick:copyStyle}, "書式コピー"));
     if (o.type === "text") add(field(o, "text", "", "textarea"), field(o, "size", "文字", "number", {min:2, max:50, scale:100}),
       field(o, "font", "書体", "select", {options:{gothic:"ゴシック", mincho:"明朝", round:"丸ゴシック", mono:"等幅"}}),
       field(o, "color", "色", "color"), field(o, "bold", "太字", "checkbox"), field(o, "strokeW", "縁取り", "range", {min:0, max:40, scale:100}),
@@ -890,11 +1038,8 @@ function drawProps(){
       if (v === "t") o.y = o.h / 2; if (v === "m") o.y = .5; if (v === "b") o.y = 1 - o.h / 2;
       commit();
     }}, Object.entries({"":"選択", l:"左端", c:"左右中央", r:"右端", t:"上端", m:"上下中央", b:"下端"}).map(([v, t]) => h("option", {value:v}, t)))));
-    const STYLE = ["color","size","font","bold","stroke","strokeW","bg","bgOn","align","opacity","anim","radius","borderW","borderColor"];
-    add(h("button", {onclick(){ styleClip = Object.fromEntries(STYLE.filter(k => o[k] !== undefined).map(k => [k, o[k]])); toast("スタイルをコピーしました"); drawProps(); }}, "スタイルをコピー"),
-      h("button", {disabled:!styleClip, onclick(){ Object.assign(o, styleClip); commit(); }}, "貼り付け"));
     add(field(o, "w", "幅%", "number", {min:2, max:200, scale:100}), field(o, "h", "高さ%", "number", {min:1, max:200, scale:100}),
-      field(o, "rot", "回転", "number", {min:-180, max:180}), field(o, "opacity", "不透明度", "range", {min:5, max:100, scale:100}),
+      field(o, "rot", "回転", "number", {min:-180, max:180}),
       field(o, "anim", "動き", "select", {options:{none:"なし", fade:"フェード", slide:"下から", pop:"ポップ"}}),
       h("button", {onclick(){ P.items.push(...P.items.splice(P.items.indexOf(o), 1)); commit(); }}, "前面へ"),
       h("button", {onclick(){ P.items.unshift(...P.items.splice(P.items.indexOf(o), 1)); commit(); }}, "背面へ"));
@@ -1011,10 +1156,186 @@ function toolPanel(box){
     full("T テキストを追加", () => { setTool(null); addItem(txt("テキスト", 0, 3, .5, .07, {strokeW:.12})); }),
     full("✍️ 署名を書く", signature));
 }
+/* ---------- AI generation (Google Gemini API, the user's own key) ---------- */
+const AI_HOST = "https://generativelanguage.googleapis.com/";
+const AI_TYPES = {
+  image:{label:"AI画像", media:"image", model:"gemini-nano-banana-2.1", match:/image|banana/, hint:"例：木のテーブルに置いたコーヒー、朝の光、写真風"},
+  video:{label:"AI動画", media:"video", model:"gemini-omni-1.2-flash", match:/omni|veo/, hint:"例：湯気の立つコーヒーにゆっくり近づくカメラ"},
+  voice:{label:"AIナレーション", media:"audio", model:"gemini-3.8-flash-tts", match:/tts/, hint:"読み上げる文章を入力"},
+  music:{label:"AI音楽", media:"audio", model:"lyria-4", match:/lyria/, hint:"例：明るいカフェ風のインスト、30秒"}
+};
+const aiForm = {type:"image", prompt:{}, model:{}, aspect:{}, voice:"Kore", useImage:false, names:[]};
+const aiJobs = [];
+let aiKey = "";
+try { aiKey = localStorage.getItem("ms-gemini-key") || ""; } catch {}
+
+async function gemini(path, body){
+  const res = await fetch(AI_HOST + "v1beta/" + path, {method:body ? "POST" : "GET",
+    headers:{"x-goog-api-key":aiKey, ...(body ? {"content-type":"application/json"} : {})}, body:body && JSON.stringify(body)});
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json) throw new Error(json?.error?.message || "HTTP " + res.status);
+  return json;
+}
+const b64bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+function pcmToWav(pcm, rate, channels){
+  const v = new DataView(new ArrayBuffer(44));
+  const str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + pcm.length, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, channels, true); v.setUint32(24, rate, true); v.setUint32(28, rate * channels * 2, true);
+  v.setUint16(32, channels * 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, pcm.length, true);
+  return new Blob([v.buffer, pcm], {type:"audio/wav"});
+}
+async function contentBlob(c, kind){
+  const mime = c.mime_type || {image:"image/png", audio:"audio/wav", video:"video/mp4"}[kind];
+  if (c.data) {
+    if (/l16|pcm/i.test(mime)) return pcmToWav(b64bytes(c.data), c.sample_rate || +/rate=(\d+)/.exec(mime)?.[1] || 24000, c.channels || 1);
+    return new Blob([b64bytes(c.data)], {type:mime.split(";")[0]});
+  }
+  if (!c.uri) throw new Error("生成結果にデータがありません");
+  /* the key goes only to Google's API host */
+  if (!c.uri.startsWith(AI_HOST)) throw new Error("想定外の場所にある結果は取得しません: " + c.uri.slice(0, 80));
+  const uri = /\/files\/[^/:?]+$/.test(c.uri) ? c.uri + ":download?alt=media" : c.uri;
+  const res = await fetch(uri, {headers:{"x-goog-api-key":aiKey}});
+  if (!res.ok) throw new Error("結果の取得に失敗しました (HTTP " + res.status + ")");
+  return new Blob([await res.arrayBuffer()], {type:mime.split(";")[0]});
+}
+function selectedImage(){
+  const o = find();
+  return o && o.type === "image" && o.mediaId ? media.get(o.mediaId) : null;
+}
+function aiRequest(type, prompt){
+  const body = {model:(aiForm.model[type] || AI_TYPES[type].model).trim(), input:prompt, response_format:{type:AI_TYPES[type].media}};
+  if (type === "image") body.response_format.aspect_ratio = aiForm.aspect.image;
+  if (type === "video") body.response_format.aspect_ratio = aiForm.aspect.video;
+  if (type === "voice") body.generation_config = {speech_config:[{voice:aiForm.voice}]};
+  if ((type === "image" || type === "video") && aiForm.useImage) {
+    const m = selectedImage();
+    if (!m) throw new Error("もとにする画像を選んでください");
+    body.input = [{type:"text", text:prompt}, imagePart(m)];
+  }
+  return body;
+}
+async function runAiJob(job, body){
+  try {
+    let res;
+    if (job.type === "video") {
+      /* videos take minutes: ask for a background run, fall back if the model refuses it */
+      try { res = await gemini("interactions", {...body, background:true}); }
+      catch (e) { if (!/background/i.test(e.message)) throw e; res = await gemini("interactions", body); }
+    } else res = await gemini("interactions", body);
+    const started = Date.now();
+    while (res.status === "in_progress" || res.status === "queued") {
+      if (Date.now() - started > 15 * 60000) throw new Error("15分たっても完了しませんでした");
+      await new Promise(r => setTimeout(r, aiPollMs));
+      res = await gemini("interactions/" + encodeURIComponent(res.id));
+    }
+    const kind = AI_TYPES[job.type].media;
+    const parts = (res.steps || []).filter(s => s.type === "model_output").flatMap(s => s.content || []);
+    const found = parts.findLast(c => c.type === kind);
+    if (!found) throw new Error(parts.filter(c => c.type === "text").map(c => c.text).join(" ").slice(0, 200) || "生成できませんでした（状態: " + (res.status || "不明") + "）");
+    const blob = await contentBlob(found, kind);
+    const ext = blob.type.includes("mpeg") || blob.type.includes("mp3") ? "mp3" : blob.type.split("/")[1] || "bin";
+    const m = await addMediaFile(new File([blob], `${AI_TYPES[job.type].label} ${job.prompt.slice(0, 16)}.${ext}`, {type:blob.type}), kind);
+    Object.assign(job, {status:"done", mediaId:m.id});
+    toast(AI_TYPES[job.type].label + "ができました");
+  } catch (e) {
+    Object.assign(job, {status:"error", error:e.message});
+    toast("生成に失敗しました");
+  }
+  drawAiJobs();
+}
+let aiPollMs = 5000;
+function startAi(){
+  const type = aiForm.type, prompt = (aiForm.prompt[type] || "").trim();
+  if (!aiKey) return toast("APIキーを入力してください");
+  if (!prompt) return toast("内容を入力してください");
+  let body;
+  try { body = aiRequest(type, prompt); } catch (e) { return toast(e.message); }
+  const job = {id:uid(), type, prompt, status:"running"};
+  aiJobs.unshift(job); drawAiJobs();
+  runAiJob(job, body);
+}
+function placeAi(job, how){
+  if (viewOnly) return toast("閲覧モードでは追加できません");
+  const m = media.get(job.mediaId); if (!m) return;
+  if (how === "over") return placeImage(m);
+  if (how === "page") {
+    const c = newClip({type:m.kind, mediaId:m.id, dur:m.kind === "video" ? round(m.duration) : 3});
+    P.clips.push(c); sel = {list:"clips", id:c.id}; T = total(P) - c.dur; return commit();
+  }
+  if (job.type === "music") return addAudio(m);
+  /* narration starts on the page being viewed, at full volume */
+  const starts = clipStarts(P), start = round(starts[starts.findLastIndex(x => T >= x)]);
+  P.audios.push({id:uid(), mediaId:m.id, start, dur:round(Math.min(m.duration, total(P) - start)), offset:0, volume:1, fade:0});
+  sel = {list:"audios", id:P.audios.at(-1).id}; commit();
+  if (m.duration > total(P) - start) toast("ページが短いため、音声の途中で終わります");
+}
+function drawAiJobs(){
+  const out = $("aiJobs"); if (!out) return;
+  out.replaceChildren(...aiJobs.map(job => {
+    const m = job.mediaId && media.get(job.mediaId);
+    const box = h("div", {class:"job"}, h("b", {}, AI_TYPES[job.type].label), h("small", {}, job.prompt.slice(0, 60)));
+    if (job.status === "running") box.append(h("p", {class:"empty"}, "生成中…（動画は数分かかることがあります）"));
+    else if (job.status === "error") box.append(h("p", {class:"err"}, job.error));
+    else if (m.kind === "image") box.append(h("img", {src:m.url, alt:job.prompt}), h("div", {class:"row2"}, h("button", {onclick:() => placeAi(job, "over")}, "重ねる"), h("button", {onclick:() => placeAi(job, "page")}, "新しいページ")));
+    else if (m.kind === "video") box.append(h("video", {src:m.url, controls:true, playsInline:true}), h("div", {class:"row2"}, h("button", {onclick:() => placeAi(job, "page")}, "新しいページ")));
+    else box.append(h("audio", {src:m.url, controls:true}), h("div", {class:"row2"}, h("button", {onclick:() => placeAi(job, "audio")}, "タイムラインに追加")));
+    return box;
+  }));
+}
+function aiPanel(box){
+  box.append(h("h3", {}, "AI生成（素材づくり）"));
+  if (window.claude?.use) {
+    box.append(h("p", {class:"empty"}, "claude.ai のこのページは外部と通信できないため、AI生成は使えません。HTMLファイル（video-editor/index.html）をダウンロードしてブラウザで開くと使えます。"));
+    return;
+  }
+  const form = h("div"); box.append(form, h("div", {id:"aiJobs"}));
+  const draw = () => {
+    const type = aiForm.type, T_ = AI_TYPES[type];
+    aiForm.aspect.image ||= {reel:"9:16", short:"9:16", story:"9:16", post:"1:1", wide:"16:9", card:"16:9", portrait:"4:5"}[P.kind] || "1:1";
+    aiForm.aspect.video ||= P.w > P.h ? "16:9" : "9:16";
+    const prompt = h("textarea", {rows:4, class:"full", "aria-label":"内容", placeholder:T_.hint, value:aiForm.prompt[type] || "", oninput(){ aiForm.prompt[type] = prompt.value; }});
+    const select = (label, value, options, set) => {
+      const e = h("select", {class:"full", "aria-label":label, onchange(){ set(e.value); }}, options.map(o => h("option", {value:o}, label + "：" + o)));
+      e.value = value; return e;
+    };
+    const model = h("input", {type:"text", class:"full", "aria-label":"モデル", value:aiForm.model[type] || T_.model, onchange(){ aiForm.model[type] = model.value; }});
+    model.setAttribute("list", "aiModels");
+    const key = h("input", {type:"password", class:"full", "aria-label":"APIキー", autocomplete:"off", placeholder:"Gemini APIキー", value:aiKey, oninput(){ aiKey = key.value.trim(); remember(); }});
+    const keep = h("input", {type:"checkbox", checked:(() => { try { return !!localStorage.getItem("ms-gemini-key"); } catch { return false; } })(), onchange(){ remember(); }});
+    const remember = () => { try { keep.checked && aiKey ? localStorage.setItem("ms-gemini-key", aiKey) : localStorage.removeItem("ms-gemini-key"); } catch { toast("キーを保存できませんでした"); } };
+    const use = h("input", {type:"checkbox", checked:aiForm.useImage, onchange(){ aiForm.useImage = use.checked; }});
+    const voice = select("声", aiForm.voice, ["Kore","Puck","Charon","Orus"], v => aiForm.voice = v);
+    form.replaceChildren(
+      h("div", {class:"chips", style:"flex-wrap:wrap"}, Object.entries(AI_TYPES).map(([k, t]) => h("button", {class:k === type ? "on" : "", onclick(){ aiForm.type = k; draw(); }}, t.label))),
+      prompt,
+      type === "image" ? select("比率", aiForm.aspect.image, ["9:16","1:1","4:5","16:9","3:4","4:3"], v => aiForm.aspect.image = v) : "",
+      type === "video" ? select("比率", aiForm.aspect.video, ["9:16","16:9"], v => aiForm.aspect.video = v) : "",
+      type === "voice" ? voice : "",
+      type === "image" || type === "video" ? h("label", {class:"check"}, use, type === "video" ? " 選択中の画像を動かす" : " 選択中の画像をもとに編集") : "",
+      h("button", {class:"add", onclick:startAi}, "生成する"),
+      h("p", {class:"empty"}, "入力した内容（と選んだ画像）はGoogleに送信されます。利用料金があなたのAPIキーに請求されることがあります。"),
+      h("details", {open:!aiKey}, h("summary", {}, "接続の設定"),
+        key, h("label", {class:"check"}, keep, " このブラウザにキーを保存する"),
+        h("p", {class:"empty"}, h("a", {href:"https://aistudio.google.com/apikey", target:"_blank", rel:"noopener"}, "APIキーを取得する（Google AI Studio）")),
+        model, h("datalist", {id:"aiModels"}, aiForm.names.filter(n => T_.match.test(n)).map(n => h("option", {value:n}))),
+        h("button", {class:"full", onclick:async () => {
+          if (!aiKey) return toast("APIキーを入力してください");
+          try {
+            aiForm.names = ((await gemini("models?pageSize=1000")).models || []).map(m => m.name.replace("models/", ""));
+            const n = aiForm.names.filter(n => T_.match.test(n));
+            draw(); toast(n.length ? "候補: " + n.join("、") : "このキーで使える候補がありません");
+          } catch (e) { toast(e.message); }
+        }}, "このキーで使えるモデルを確認")));
+  };
+  draw(); drawAiJobs();
+}
+
 function appsPanel(box){
+  aiPanel(box);
   box.append(h("h3", {}, "BGMをつくる"), ...Object.entries({pop:"明るい", calm:"ゆったり", beat:"ビート"}).map(([k, label]) =>
     h("button", {class:"full", onclick:async () => { try { addAudio(await addMediaFile(sampleWav(Math.min(total(P), 60), k, label))); } catch (e) { toast(e.message); } }}, "♪ " + label)),
-    h("p", {class:"empty"}, "BGMはこのブラウザ内で合成します。AI生成や外部サービス連携のアプリは含まれていません。"));
+    h("p", {class:"empty"}, "このBGMはAIではなく、ブラウザ内で合成する簡単な音です。"));
 }
 
 /* ---------- brand kit ---------- */
@@ -1086,6 +1407,11 @@ canvas.addEventListener("pointerdown", e => {
   if (tool) return paintStroke(e, r);
   const local = it => { const a = -it.rot * Math.PI / 180, dx = px - it.x * r.width, dy = py - it.y * r.height; return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)]; };
   const hit = [...P.items].reverse().find(it => { if (T < it.start || T >= it.start + it.dur) return false; const [lx, ly] = local(it); return Math.abs(lx) <= it.w * r.width / 2 && Math.abs(ly) <= it.h * r.height / 2; });
+  if (painting) {
+    const starts = clipStarts(P), page = P.clips[starts.findLastIndex(x => T >= x)];
+    const target = hit || page, from = painting; stopPainting();
+    if (target.id !== from) { sel = {list:hit ? "items" : "clips", id:target.id}; pasteStyle(target, sel.list); return refresh(); }
+  }
   if (!hit) { const s = clipStarts(P); return select("clips", P.clips[s.findLastIndex(x => T >= x)].id); }
   sel = {list:"items", id:hit.id}; drawTimeline(); drawProps(); drawFloat(); render();
   startTransform(e, "move");
@@ -1192,6 +1518,7 @@ async function openPanel(name){
     templatePanel(box);
   } else if (panelName === "shape") {
     title("素材");
+    box.append(h("button", {class:"add", onclick:() => openPanel("apps")}, "✨ AIで素材を作る（画像・動画・音声）"));
     list(Object.entries({rect:"四角", pill:"角丸の帯", circle:"円", triangle:"三角", star:"星", sparkle:"キラキラ", line:"線"}).map(([k, v]) =>
       h("button", {onclick:() => addItem(newItem("shape", {shape:k, ...(k === "line" ? {h:.012, w:.6} : k === "circle" || k === "star" || k === "sparkle" || k === "triangle" ? {w:.3, h:.3 * P.w / P.h} : {})}))}, v)));
     title("音"); full("サンプルBGMを追加", async () => { try { addAudio(await addMediaFile(sampleWav(Math.min(total(P), 60)))); } catch (e) { toast(e.message); } });
@@ -1292,7 +1619,7 @@ async function openProject(id, fresh){
   pause();
   const p = fresh || await store("projects", "get", id);
   if (!p) return showHome();
-  const ids = new Set([...p.clips, ...p.items, ...p.audios].map(x => x.mediaId).filter(Boolean));
+  const ids = new Set([...p.clips, ...p.items, ...p.audios].flatMap(x => [x.mediaId, x.orig]).filter(Boolean));
   for (const m of ids) { try { await loadMedia(m); } catch { toast("読み込めない素材があります"); } }
   tool = null; $("stageBox").classList.remove("drawing"); P = p; T = Math.min(.6, total(P) - .001); sel = null; undoStack = []; redoStack = []; lastSnap = snap(); viewOnly = false;
   $("modeBtn").textContent = "編集モード";
@@ -1325,7 +1652,7 @@ async function drawHome(){
       h("button", {onclick:() => modal("削除しますか？", h("p", {}, "「" + p.name + "」を削除します。元に戻せません。"), [["キャンセル"], ["削除", async () => { await store("projects", "delete", p.id); drawHome(); }, "primary"]])}, "削除")))));
 }
 async function showHome(){
-  pause(); await save(); setTool(null); P = null; sel = null;
+  pause(); await save(); stopPainting(); setTool(null); P = null; sel = null;
   $("editor").hidden = true; $("home").hidden = false; drawHome();
 }
 function fileMenu(){
@@ -1392,6 +1719,11 @@ $("full").onclick = () => { if (document.fullscreenElement) document.exitFullscr
 addEventListener("keydown", e => {
   if (!P || exporting || document.querySelector(".modal") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.altKey && e.code === "KeyC") { e.preventDefault(); return copyStyle(); }
+  if (mod && e.altKey && e.code === "KeyV") { e.preventDefault(); return pasteStyle(); }
+  if (mod && !e.altKey && e.key.toLowerCase() === "c" && sel) { e.preventDefault(); return copyItem(); }
+  if (mod && !e.altKey && e.key.toLowerCase() === "v" && itemClip) { e.preventDefault(); return pasteItem(); }
+  if (e.key === "Escape" && painting) { stopPainting(); return drawProps(); }
   if (e.code === "Space") { e.preventDefault(); playing ? pause() : play(); }
   else if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? history(redoStack, undoStack) : history(undoStack, redoStack); }
   else if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); duplicate(); }
