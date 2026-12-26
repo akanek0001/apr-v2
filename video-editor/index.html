@@ -110,6 +110,14 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .appgrid span{padding:10px 14px;display:block}
 .appgrid small{display:block;color:var(--sub)}
 .codeframe{width:min(820px,86vw);height:min(60vh,560px);border:1px solid var(--line);border-radius:12px;background:#fff}
+.usage{background:#f0fdf9;border:1px solid #99d5c9;border-radius:10px;padding:8px 10px;margin:6px 0;text-align:left;font-size:13px}
+.usage b{display:block}
+.usage small{display:block;color:var(--sub)}
+.usage .bar{height:8px;border-radius:9px;background:#e2e8f0;overflow:hidden;display:flex;margin:6px 0 2px}
+.usage .bar i{background:var(--ac)}
+.usage .bar u{background:var(--ac2);opacity:.5}
+.usage.over{background:#fef2f2;border-color:#fca5a5}
+.usage button{padding:2px 8px;font-size:12px}
 .shortcuts{display:flex;gap:18px;overflow-x:auto;padding:22px 0;justify-content:safe center}
 .shortcuts button{border:0;background:none;flex:none;width:104px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px}
 .shape-ic{height:64px;display:flex;align-items:center;justify-content:center}
@@ -1050,7 +1058,9 @@ async function aiEditPicture(o, input, format, label){
   aiBusy.add(o.id); toast(label + "中です…");
   const project = P;
   try {
-    const res = await gemini("interactions", {model:(aiForm.model.image || AI_TYPES.image.model).trim(), input, response_format:{type:"image", ...format}});
+    const body = {model:modelFor("image"), input, response_format:{type:"image", ...format}};
+    const res = await gemini("interactions", body);
+    logUsage("image", body, res, 0);
     const found = (res.steps || []).filter(s => s.type === "model_output").flatMap(s => s.content || []).findLast(c => c.type === "image");
     if (!found) throw new Error("画像が返りませんでした（状態: " + (res.status || "不明") + "）");
     const blob = await contentBlob(found, "image");
@@ -1069,7 +1079,8 @@ function backgroundDialog(o){
   range.addEventListener("change", preview);
   preview();
   modal("背景透過", h("div", {}, view, h("p", {}, range, " 消す強さ"),
-      h("p", {class:"empty"}, "「この結果を使う」は、ふちの色とつながった部分を消します（無料・単色に近い背景向き）。写真の背景には「AIで透過」を使ってください（画像がGoogleに送信され、料金がかかることがあります）。")),
+      h("p", {class:"empty"}, "「この結果を使う」は、ふちの色とつながった部分を消します（無料・単色に近い背景向き）。写真の背景には「AIで透過」を使ってください（画像がGoogleに送信され、料金がかかることがあります）。"),
+      usageBox(() => ({kind:"image"}))),
     [["キャンセル"],
      ["AIで透過", () => { if (aiAvailable()) aiEditPicture(o, [{type:"text", text:"Remove the background. Keep the main subject exactly as it is and make everything else transparent."}, imagePart(m)], {background:"transparent", mime_type:"image/png"}, "背景透過"); }],
      ["この結果を使う", () => result.toBlob(b => swapPicture(o, b, "背景透過.png").catch(e => toast(e.message)), "image/png"), "primary"]]);
@@ -1084,7 +1095,8 @@ function styleMenu(o){
     o.mediaId && (o.type === "image") ? item("✨ ビジュアルスタイルを適用（AI）", () => {
       if (aiAvailable()) aiEditPicture(o, [{type:"text", text:"1枚目の画像の構図と内容は変えずに、2枚目の画像の色合い・質感・雰囲気を適用してください。"}, imagePart(m), imagePart(ref)], {}, "スタイル適用");
     }, !ref || ref === m) : "",
-    o.mediaId && (o.type === "image") ? h("p", {class:"empty"}, "ビジュアルスタイルはAIで描き直すため、人物の見た目が予期せず変わることがあります。2枚の画像はGoogleに送信されます。") : ""), [["閉じる"]]);
+    o.mediaId && (o.type === "image") ? h("p", {class:"empty"}, "ビジュアルスタイルはAIで描き直すため、人物の見た目が予期せず変わることがあります。2枚の画像はGoogleに送信されます。") : "",
+    o.mediaId && (o.type === "image") ? usageBox(() => ({kind:"image"})) : ""), [["閉じる"]]);
 }
 
 /* ---------- properties ---------- */
@@ -1275,10 +1287,136 @@ const AI_TYPES = {
   voice:{label:"AIナレーション", media:"audio", model:"gemini-3.8-flash-tts", match:/tts/, hint:"読み上げる文章を入力"},
   music:{label:"AI音楽", media:"audio", model:"lyria-4", match:/lyria/, hint:"例：明るいカフェ風のインスト、30秒"}
 };
-const aiForm = {type:"image", quality:"mid", style:"", count:1, prompt:{}, model:{}, aspect:{}, voice:"Kore", useImage:false, names:[]};
+const aiForm = {type:"image", quality:"mid", seconds:10, style:"", count:1, prompt:{}, model:{}, aspect:{}, voice:"Kore", useImage:false, names:[]};
 const aiJobs = [];
 let aiKey = "";
 try { aiKey = localStorage.getItem("ms-gemini-key") || ""; } catch {}
+
+/* ---------- usage estimate ---------- */
+/* paid-tier figures published on ai.google.dev/gemini-api/docs/pricing, checked 2026-12-26 (USD per 1M tokens) */
+const IMAGE_TOKENS = {"1K":1120, "2K":1680, "4K":3780};
+const VIDEO_TPS = {"360p":1931, "720p":5792, "1080p":8688};
+const AUDIO_TPS = 25;
+function ratesOf(model){
+  const later = Date.now() >= Date.UTC(2027, 0, 1);
+  return {
+    "gemini-nano-banana-2.1":{out:30}, "gemini-omni-1.2-flash":{out:12}, "lyria-4":{song:.10},
+    "gemini-3.8-flash-tts":later ? {in:1, out:18} : {in:.5, out:9},
+    "gemini-3.8-flash":later ? {in:1.5, out:7.5} : {in:.75, out:3.75}
+  }[model] || null;
+}
+const USAGE_KINDS = {image:"AI画像", video:"AI動画", voice:"AIナレーション", music:"AI音楽", design:"下書き作成", code:"コード作成", site:"サイトの読み取り"};
+const usageLog = () => { try { const v = JSON.parse(localStorage.getItem("ms-usage")); return Array.isArray(v) ? v.filter(e => e && typeof e === "object") : []; } catch { return []; } };
+const usageLimit = () => { try { return +localStorage.getItem("ms-usage-limit") || 0; } catch { return 0; } };
+const thisMonth = () => { const n = new Date(); return usageLog().filter(e => { const d = new Date(e.at); return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth(); }); };
+const spent = list => list.reduce((a, e) => a + (+e.usd || 0), 0);
+const money = v => "$" + v.toFixed(v < .01 ? 4 : 3);
+const tokens = v => Math.round(v).toLocaleString("ja-JP");
+const modelFor = kind => kind === "design" || kind === "code" || kind === "site" ? (aiForm.model.text || "gemini-3.8-flash").trim() : (aiForm.model[kind] || AI_TYPES[kind].model).trim();
+const imageSize = () => ({high:"2K", max:"4K"})[aiForm.quality] || "1K";
+const videoRes = () => ({low:"360p", high:"1080p"})[aiForm.quality] || "720p";
+/* cost of one finished request from the numbers the API reported */
+function costOf(model, usage){
+  const r = ratesOf(model);
+  if (!r) return null;
+  if (r.song) return r.song;
+  if (!Number.isFinite(usage?.total_output_tokens)) return null;
+  return ((usage.total_input_tokens || 0) * (r.in || 0) + (usage.total_output_tokens + (usage.total_thought_tokens || 0)) * r.out) / 1e6;
+}
+function logUsage(kind, body, res, chars){
+  const u = res?.usage, num = v => Number.isFinite(v) ? v : null, f = body.response_format || {};
+  const variant = kind === "image" ? f.image_size || "1K" : kind === "video" ? f.resolution || "720p" : body.generation_config?.thinking_level || "";
+  let usd = costOf(body.model, u);
+  if (usd === null && kind === "image" && ratesOf(body.model)) usd = IMAGE_TOKENS[variant] * ratesOf(body.model).out / 1e6;
+  if (usd === null && kind === "video" && ratesOf(body.model)) usd = (parseInt(f.duration) || 10) * VIDEO_TPS[variant] * ratesOf(body.model).out / 1e6;
+  const entry = {at:Date.now(), kind, model:body.model, variant, chars, in:num(u?.total_input_tokens), out:num(u?.total_output_tokens), thought:num(u?.total_thought_tokens), usd};
+  try { localStorage.setItem("ms-usage", JSON.stringify([...usageLog(), entry].slice(-500))); } catch {}
+  refreshUsage();
+}
+/* rough amount for the next press; null where nothing supports a number */
+function estimate(kind, {count = 1, chars = 0, thinking = ""} = {}){
+  const model = modelFor(kind), r = ratesOf(model);
+  const past = usageLog().filter(e => e.kind === kind && e.model === model && Number.isFinite(e.out));
+  const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
+  const out = {title:USAGE_KINDS[kind], count, usd:null, text:"", note:""};
+  if (kind === "image" || kind === "video") {
+    const variant = kind === "image" ? imageSize() : videoRes(), seconds = kind === "video" ? aiForm.seconds : 0;
+    out.title += kind === "image" ? `（${variant}）` : `（${variant}・${seconds}秒）`;
+    if (r) {
+      const n = (kind === "image" ? IMAGE_TOKENS[variant] : VIDEO_TPS[variant] * seconds) * count;
+      out.text = `出力 約${tokens(n)}トークン`; out.usd = n * r.out / 1e6; out.note = "出力分のみの目安です。入力の文章や画像の分は含みません。";
+    } else {
+      const same = past.filter(e => e.variant === variant);
+      if (same.length) out.text = `出力 約${tokens(mean(same.map(e => e.out)) * count)}トークン（このブラウザの実績${same.length}回の平均）`;
+    }
+  } else if (kind === "music") {
+    if (r) { out.usd = r.song * count; out.text = `${count}曲`; out.note = "1曲ごとの料金です。長さでは変わりません。"; }
+  } else if (kind === "voice") {
+    const known = past.filter(e => e.chars > 0);
+    if (known.length && chars) {
+      const n = mean(known.map(e => e.out / e.chars)) * chars * count;
+      out.text = `出力 約${tokens(n)}トークン（約${Math.max(1, Math.round(n / AUDIO_TPS / count))}秒の音声）`; if (r) out.usd = n * r.out / 1e6;
+      out.note = `このブラウザの実績${known.length}回と文字数（${chars}文字）からの推定です。`;
+    } else if (r) {
+      out.text = `音声10秒あたり 約${AUDIO_TPS * 10}トークン・約${money(AUDIO_TPS * 10 * r.out / 1e6)}`;
+      out.note = "長さは文章で変わるため、合計は実績ができてから表示します。";
+    }
+  } else {
+    const same = past.filter(e => !thinking || e.variant === thinking);
+    if (same.length) {
+      const i = mean(same.map(e => e.in || 0)), o = mean(same.map(e => e.out + (e.thought || 0)));
+      out.text = `入力 約${tokens(i * count)}・出力 約${tokens(o * count)}トークン`; if (r) out.usd = (i * (r.in || 0) + o * r.out) * count / 1e6;
+      out.note = `このブラウザの実績${same.length}回の平均です。内容によって大きく変わります。`;
+    } else if (r) {
+      out.text = `入力${money(r.in)}・出力${money(r.out)}（100万トークンあたり）`;
+      out.note = "量は内容で変わるため、1回使うと実績から目安を表示します。";
+    }
+  }
+  if (!r) out.note = `モデル「${model}」の公開単価はこのアプリに登録していないため、金額は分かりません。`;
+  return out;
+}
+function usageBox(params){
+  /* the button stays in place: replacing it on a "change" event would swallow the click that caused it */
+  const body = h("div"), total = h("span");
+  const box = h("div", {class:"usage"}, body, h("small", {}, total, " ", h("button", {type:"button", onclick:usageDialog}, "記録と上限")));
+  box.update = () => {
+    const {kind, ...rest} = params(), e = estimate(kind, rest), limit = usageLimit(), used = spent(thisMonth());
+    const over = limit > 0 && used + (e.usd || 0) > limit;
+    box.classList.toggle("over", over);
+    const pct = v => Math.min(100, v / limit * 100);
+    total.textContent = `今月の記録：${money(used)}（${thisMonth().length}回）`;
+    body.replaceChildren(
+      h("b", {}, `使用量の目安：${e.title}${e.count > 1 ? "×" + e.count + "件" : ""}`),
+      h("span", {}, (e.text || "量は分かりません") + (e.usd !== null ? `　約${money(e.usd)}` : "")),
+      limit > 0 ? h("div", {class:"bar"}, h("i", {style:`width:${pct(used)}%`}), h("u", {style:`width:${Math.min(100 - pct(used), pct(e.usd || 0))}%`})) : "",
+      limit > 0 ? h("small", {}, `今月の上限${money(limit)}の${Math.round(used / limit * 100)}%使用済み・${e.usd === null ? "消費予定は不明" : Math.ceil(e.usd / limit * 100) + "%消費予定"}${over ? "（上限を超えます）" : ""}`) : "",
+      h("small", {}, e.note));
+  };
+  box.update();
+  return box;
+}
+const refreshUsage = () => { for (const e of document.querySelectorAll(".usage")) e.update?.(); };
+addEventListener("input", refreshUsage);
+addEventListener("change", refreshUsage);
+function usageDialog(){
+  const month = thisMonth(), unknown = month.filter(e => !Number.isFinite(e.usd)).length;
+  const limit = h("input", {type:"number", min:0, step:"0.1", "aria-label":"今月の上限（USD）", value:usageLimit() || "", placeholder:"例：5"});
+  const rows = month.slice(-10).reverse().map(e => h("li", {}, `${new Date(e.at).toLocaleString("ja-JP", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"})}　${USAGE_KINDS[e.kind] || "AI"}　${Number.isFinite(e.out) ? "出力" + tokens(e.out) + "トークン" : "トークン数の報告なし"}　${Number.isFinite(e.usd) ? money(e.usd) : "金額不明"}`));
+  modal("使用量の記録", h("div", {},
+    h("p", {}, h("b", {}, `今月：${money(spent(month))}（${month.length}回${unknown ? "、うち金額不明" + unknown + "回" : ""}）`)),
+    rows.length ? h("ul", {}, rows) : h("p", {class:"empty"}, "今月の記録はありません。"),
+    h("label", {}, "今月の上限（USD・任意） ", limit),
+    h("p", {class:"empty"}, "このブラウザでの利用だけを、公開単価（2026-12-26確認）で計算した目安です。上限は表示用で、超えても生成は止まりません。実際の請求はGoogleの請求画面で確認してください。")),
+    [["記録を消す", () => { try { localStorage.removeItem("ms-usage"); } catch {} refreshUsage(); }],
+     ["閉じる"],
+     ["上限を保存", () => { try { +limit.value > 0 ? localStorage.setItem("ms-usage-limit", +limit.value) : localStorage.removeItem("ms-usage-limit"); } catch { toast("保存できませんでした"); } refreshUsage(); }, "primary"]]);
+}
+const qualityOptions = type => type === "video" ? {low:"360p（速い）", mid:"720p（標準）", high:"1080p"} : {mid:"1K（標準）", high:"2K", max:"4K"};
+function secondsSelect(){
+  const e = h("select", {"aria-label":"長さ", onchange(){ aiForm.seconds = +e.value; }}, Array.from({length:13}, (_, i) => h("option", {value:i + 3}, i + 3 + "秒")));
+  e.value = aiForm.seconds;
+  return e;
+}
 
 async function gemini(path, body){
   const res = await fetch(AI_HOST + "v1beta/" + path, {method:body ? "POST" : "GET",
@@ -1318,8 +1456,9 @@ function aiRequest(type, prompt, ref){
   const body = {model:(aiForm.model[type] || AI_TYPES[type].model).trim(), input:prompt, response_format:{type:AI_TYPES[type].media}};
   if (type === "image") body.response_format.aspect_ratio = aiForm.aspect.image;
   if (type === "video") body.response_format.aspect_ratio = aiForm.aspect.video;
-  if (type === "image" && aiForm.quality !== "mid") body.response_format.image_size = aiForm.quality === "low" ? "512" : "2K";
-  if (type === "video" && aiForm.quality !== "mid") body.response_format.resolution = aiForm.quality === "low" ? "360p" : "1080p";
+  if (type === "image" && imageSize() !== "1K") body.response_format.image_size = imageSize();
+  if (type === "video" && videoRes() !== "720p") body.response_format.resolution = videoRes();
+  if (type === "video" && aiForm.seconds !== 10 && /omni/.test(body.model)) body.response_format.duration = aiForm.seconds + "s";
   if (type === "voice") body.generation_config = {speech_config:[{voice:aiForm.voice}]};
   if (type === "image" || type === "video") {
     let part = ref;
@@ -1346,6 +1485,7 @@ async function runAiJob(job, body){
       await new Promise(r => setTimeout(r, aiPollMs));
       res = await gemini("interactions/" + encodeURIComponent(res.id));
     }
+    logUsage(job.type, body, res, job.prompt.length);
     const kind = AI_TYPES[job.type].media;
     const parts = (res.steps || []).filter(s => s.type === "model_output").flatMap(s => s.content || []);
     const found = parts.findLast(c => c.type === kind);
@@ -1434,7 +1574,7 @@ function aiPanel(box){
     aiForm.aspect.video ||= P.w > P.h ? "16:9" : "9:16";
     const prompt = h("textarea", {rows:4, class:"full", "aria-label":"内容", placeholder:T_.hint, value:aiForm.prompt[type] || "", oninput(){ aiForm.prompt[type] = prompt.value; }});
     const select = (label, value, options, set) => {
-      const e = h("select", {class:"full", "aria-label":label, onchange(){ set(e.value); }}, options.map(o => h("option", {value:o}, label + "：" + o)));
+      const e = h("select", {class:"full", "aria-label":label, onchange(){ set(e.value); }}, options.map(o => h("option", {value:o}, label + "：" + (label === "品質" ? qualityOptions(type)[o] : o))));
       e.value = value; return e;
     };
     const model = h("input", {type:"text", class:"full", "aria-label":"モデル", value:aiForm.model[type] || T_.model, onchange(){ aiForm.model[type] = model.value; }});
@@ -1450,7 +1590,10 @@ function aiPanel(box){
       type === "image" ? select("比率", aiForm.aspect.image, ["9:16","1:1","4:5","16:9","3:4","4:3"], v => aiForm.aspect.image = v) : "",
       type === "video" ? select("比率", aiForm.aspect.video, ["9:16","16:9"], v => aiForm.aspect.video = v) : "",
       type === "voice" ? voice : "",
+      type === "image" || type === "video" ? select("品質", aiForm.quality in qualityOptions(type) ? aiForm.quality : "mid", Object.keys(qualityOptions(type)), v => aiForm.quality = v) : "",
+      type === "video" ? secondsSelect() : "",
       type === "image" || type === "video" ? h("label", {class:"check"}, use, type === "video" ? " 選択中の画像を動かす" : " 選択中の画像をもとに編集") : "",
+      usageBox(() => ({kind:aiForm.type, chars:(aiForm.prompt[aiForm.type] || "").trim().length})),
       h("button", {class:"add", onclick:() => startAi()}, "生成する"),
       h("p", {class:"empty"}, "入力した内容（と選んだ画像）はGoogleに送信されます。利用料金があなたのAPIキーに請求されることがあります。"),
       h("details", {open:!aiKey}, h("summary", {}, "接続の設定"),
@@ -1821,7 +1964,8 @@ function studioView(){
     h("div", {class:"seg"}, seg("画像", "image", type === "image"), seg("動画", "video", type === "video"), seg("音源", audioType ? type : "music", audioType)),
     audioType ? h("div", {class:"seg"}, seg("音楽", "music", type === "music"), seg("ナレーション", "voice", type === "voice")) : "",
     h("b", {}, "モデル"), model,
-    visual ? [h("b", {}, "品質"), pick("品質", aiForm.quality, {low:"低（速い）", mid:"中（標準）", high:"高"}, v => aiForm.quality = v)] : "",
+    visual ? [h("b", {}, "品質"), pick("品質", aiForm.quality in qualityOptions(type) ? aiForm.quality : "mid", qualityOptions(type), v => aiForm.quality = v)] : "",
+    type === "video" ? [h("b", {}, "長さ"), secondsSelect()] : "",
     h("div", {class:"prompt"}, prompt, h("div", {class:"labrow"},
       visual ? pick("スタイル", aiForm.style, STYLES, v => aiForm.style = v) : "",
       type === "voice" ? pick("声", aiForm.voice, same(["Kore","Puck","Charon","Orus"]), v => aiForm.voice = v) : "",
@@ -1836,7 +1980,7 @@ function studioView(){
         : [h("p", {}, "参考画像をここにドロップするか、"), h("button", {async onclick(){ const [f] = await pickFiles("image/*"); if (f) setRef(f); }}, "参考画像を選択")]);
     left.append(h("b", {}, "参考画像"), zone);
   }
-  left.append(h("button", {class:"go", onclick:labSend}, "✨ 生成"), h("p", {class:"empty"}, "件数の分だけ生成し、料金もその分かかります。"), connectBox());
+  left.append(usageBox(() => ({kind:aiForm.type, chars:(aiForm.prompt[aiForm.type] || "").trim().length, count:aiForm.count})), h("button", {class:"go", onclick:labSend}, "✨ 生成"), h("p", {class:"empty"}, "件数の分だけ生成し、料金もその分かかります。"), connectBox());
   const right = h("div", {class:"results aiJobs"}); right.dataset.empty = "1";
   return h("div", {class:"studio"}, left, right);
 }
@@ -1868,8 +2012,9 @@ function labComposer(){
       type === "image" ? pick("比率", aiForm.aspect.image, ["1:1","9:16","4:5","16:9","3:4","4:3"], v => aiForm.aspect.image = v) : "",
       type === "video" ? pick("比率", aiForm.aspect.video, ["9:16","16:9"], v => aiForm.aspect.video = v) : "",
       type === "voice" ? pick("声", aiForm.voice, ["Kore","Puck","Charon","Orus"], v => aiForm.voice = v) : "",
+      type === "video" ? secondsSelect() : "",
       h("span", {class:"sp"}), model, h("button", {class:"go", title:"生成する", "aria-label":"生成する", onclick:labSend}, "→")));
-  box.append(connectBox());
+  box.append(usageBox(() => ({kind:aiForm.type, chars:(aiForm.prompt[aiForm.type] || "").trim().length})), connectBox());
   return box;
 }
 async function drawLab(){
@@ -1936,8 +2081,10 @@ async function readSite(){
   if (!aiKey) { lab.showKey = true; drawAds(); return toast("APIキーを入力してください"); }
   adForm.busy = true; drawAds();
   try {
-    const res = await gemini("interactions", {model:(aiForm.model.text || "gemini-3.8-flash").trim(), tools:[{type:"url_context"}],
-      input:`次のWebサイトを読み、広告に使う情報をJSONだけで返してください。キーは brand, product, headline, offer, price, cta, color（#rrggbb）。サイトに書かれていない値は空文字にしてください。\n${url}`});
+    const body = {model:modelFor("site"), tools:[{type:"url_context"}],
+      input:`次のWebサイトを読み、広告に使う情報をJSONだけで返してください。キーは brand, product, headline, offer, price, cta, color（#rrggbb）。サイトに書かれていない値は空文字にしてください。\n${url}`};
+    const res = await gemini("interactions", body);
+    logUsage("site", body, res, url.length);
     const out = outputText(res);
     const data = JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1));
     for (const k of ["brand","product","headline","offer","price","cta"]) if (typeof data[k] === "string" && data[k]) adForm[k] = data[k].slice(0, 60);
@@ -1956,7 +2103,7 @@ function drawAds(){
     root.replaceChildren(h("div", {class:"ads"}, steps, h("h1", {}, "お店の広告をすぐに作成"),
       h("p", {}, "WebサイトのURLを入れるとAIが内容を読み取ります。サイトがなくても、手で入力して作れます。"),
       h("div", {class:"card"}, h("b", {}, "Webサイトをお持ちですか？"), url,
-        h("button", {class:"go", disabled:f.busy, onclick:readSite}, f.busy ? "読み取り中…" : "サイトから作る"), connectBox()),
+        usageBox(() => ({kind:"site"})), h("button", {class:"go", disabled:f.busy, onclick:readSite}, f.busy ? "読み取り中…" : "サイトから作る"), connectBox()),
       h("div", {class:"card"}, h("b", {}, "手で入力して作る"), h("p", {class:"empty"}, "AIもAPIキーも使いません。"), h("button", {class:"go", onclick(){ f.step = 2; drawAds(); }}, "手で入力する"))));
     return;
   }
@@ -2037,7 +2184,9 @@ async function generateDesign(){
       ? `次の依頼を満たす、1ファイルで完結するHTMLを書いてください。CSSとJavaScriptは中に書き、外部のファイルやURLは使わないでください。HTMLだけを返してください。\n依頼：${want}`
       : `次の依頼から「${FORMATS[kind][0]}」（${FORMATS[kind][1]}×${FORMATS[kind][2]}px）の下書きを作り、JSONだけを返してください。形は {"title":"","pages":[{"background":"#rrggbb","background2":"#rrggbb","texts":[{"text":"","y":0.5,"size":0.07,"color":"#rrggbb","font":"gothic または mincho"}]}]}。y は上端0〜下端1の中心位置、size は高さに対する文字の大きさ（0.02〜0.2）。文字が重ならないように置き、ページ数は${kind === "presentation" ? "3〜6" : "1"}にしてください。依頼にない事実（価格や日付など）は作らないでください。\n依頼：${want}`;
     const input = [{type:"text", text:instruction}]; if (ref) input.push(imagePart(ref));
-    const res = await gemini("interactions", {model:(aiForm.model.text || "gemini-3.8-flash").trim(), input, generation_config:{thinking_level:ask.quality}});
+    const body = {model:modelFor("design"), input, generation_config:{thinking_level:ask.quality}};
+    const res = await gemini("interactions", body);
+    logUsage(kind === "code" ? "code" : "design", body, res, want.length);
     const out = outputText(res);
     if (kind === "code") {
       const fenced = /```(?:html)?\s*\n([\s\S]*?)```/i.exec(out), html = (fenced ? fenced[1] : out).trim();
@@ -2075,7 +2224,8 @@ function drawAsk(){
     ask.type === "code" ? "" : h("button", {class:"blankbtn", onclick:createBlank}, "AIを使わず作成"),
     quality, mic, h("button", {class:"send", disabled:ask.busy, "aria-label":"AIで作成", onclick:generateDesign}, ask.busy ? "作成中…" : "AIで作成 →"));
   const needKey = lab.showKey && !aiKey;
-  $("askSec").replaceChildren(types, h("div", {class:"askbox"}, h("div", {class:"ask"}, text, row, needKey ? connectBox() : "")));
+  const use = usageBox(() => ({kind:ask.type === "code" ? "code" : "design", thinking:ask.quality, chars:ask.text.trim().length}));
+  $("askSec").replaceChildren(types, h("div", {class:"askbox"}, h("div", {class:"ask"}, text, row, use, needKey ? connectBox() : "")));
 }
 
 /* ---------- apps ---------- */
