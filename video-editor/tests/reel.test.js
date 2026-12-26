@@ -45,9 +45,11 @@ function wav(rate = 24000){
   await page.goto(APP);
   await page.click('#homeRail button:has-text("キャラリール")');
   await page.waitForSelector("#panel details");
+  const LINES = await page.evaluate(() => narrationOf(parseScript(REEL_SAMPLE)).length);
   let s = await page.evaluate(() => ({w:P.w, h:P.h, clips:P.clips.length, chara:P.items.filter(i => i.type === "chara").length, cards:P.items.filter(i => i.type === "card").map(i => i.diagram), subs:P.items.filter(i => i.sub).length, total:total(P)}));
-  assert.deepEqual([s.w, s.h, s.clips, s.chara, s.subs], [1080, 1920, 5, 5, 15]);
-  assert.deepEqual(s.cards, ["save", "check", "clock", "list", "grid"]);
+  assert.deepEqual([s.w, s.h, s.clips, s.chara, s.subs], [1080, 1920, 7, 7, LINES]);
+  assert.ok(s.total >= 75 && s.total <= 85, "sample length " + s.total);
+  assert.deepEqual(s.cards, ["save", "check", "clock", "list", "connect", "notify", "grid"]);
   step("sample script is laid out as editable pages and items");
 
   const drawn = await page.evaluate(() => Object.keys(DIAGRAM_TYPES).map(type => {
@@ -77,8 +79,8 @@ function wav(rate = 24000){
   await button("AIで未作成の行を読み上げる"); await confirm("キャンセル");
   assert.equal(calls.length, 0, "cancel sends nothing");
   await button("AIで未作成の行を読み上げる"); await confirm("生成する");
-  await page.waitForFunction(() => P.audios.filter(a => a.lip !== undefined).length === 15 && !reelBusy, null, {timeout:30000});
-  assert.equal(calls.length, 15);
+  await page.waitForFunction(n => P.audios.filter(a => a.lip !== undefined).length === n && !reelBusy, LINES, {timeout:30000});
+  assert.equal(calls.length, LINES);
   assert.ok(calls.every(c => c.key === KEY && !c.url.includes(KEY) && !JSON.stringify(c.body).includes(KEY)));
   step("narration: one confirmed request per line, key only in the header");
 
@@ -88,7 +90,7 @@ function wav(rate = 24000){
   step("mouth follows the narration audio and closes in silence");
 
   const kept = await page.evaluate(async () => { P.items.push(newItem("shape", {id:"mine"})); await rebuildReel(); return {mine:P.items.some(i => i.id === "mine"), n:P.audios.filter(a => a.lip !== undefined).length}; });
-  assert.deepEqual(kept, {mine:true, n:15});
+  assert.deepEqual(kept, {mine:true, n:LINES});
   step("rebuilding keeps the voices and hand-added items");
 
   /* character poses on a green screen, the second one drawn at another size */
