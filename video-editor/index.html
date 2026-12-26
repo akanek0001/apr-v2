@@ -209,13 +209,25 @@ body.hc{--sub:#1d2433;--line:#6b7280;--ac:#065f55;--ac2:#312e81}
 #transport{display:flex;align-items:center;justify-content:center;gap:14px;padding:6px}
 #play{width:46px;height:46px;border-radius:50%;box-shadow:0 2px 10px #0002}
 #timeline{height:260px;flex:none;background:#fff;border-top:1px solid var(--line);overflow:auto;position:relative;user-select:none}
-#tlInner{position:relative;min-height:100%;padding-left:12px}
-#ruler{height:26px;position:sticky;top:0;background:#fff;z-index:6;cursor:pointer;margin-left:-12px;padding-left:12px}
+#tlInner{position:relative;min-height:100%;padding-left:44px}
+#ruler{height:26px;position:sticky;top:0;background:#fff;z-index:6;cursor:pointer;margin-left:-44px;padding-left:44px}
 #ruler span{position:absolute;top:4px;font-size:11px;color:var(--sub);border-left:1px solid #c7ccd8;padding-left:3px;white-space:nowrap}
 #playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);z-index:7;pointer-events:none}
 .track{position:relative;height:34px;margin-bottom:4px;background:#f1f2f6;border-radius:6px}
 .track.video{height:70px;background:none}
 .track.audio{height:46px}
+.eye{display:flex;align-items:center;justify-content:center;padding:0;background:#fff}
+.eye svg{width:18px;height:18px}
+.eye.off{color:#98a2b3;background:#f1f2f6}
+.track .eye{position:absolute;left:calc(var(--sx,0px) - 40px);top:50%;transform:translateY(-50%);width:34px;height:30px;z-index:5}
+.block.off{opacity:.35}
+.layer{display:flex;gap:6px;margin-bottom:6px}
+.layer .eye{flex:none;width:44px;height:44px}
+.layer>button:last-child{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;height:44px}
+.layer>button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.layer>button img{width:32px;height:32px;object-fit:contain;flex:none}
+.layer.sel>button:last-child{border-color:var(--ac2);border-width:2px}
+.layer.off>button:last-child{opacity:.45}
 .block{position:absolute;top:0;bottom:0;border-radius:7px;background:#99e6dc;border:2px solid transparent;overflow:hidden;white-space:nowrap;font-size:12px;font-weight:600;padding:5px 8px;cursor:grab;touch-action:none}
 .block.sel{border-color:var(--ac2)}
 .block.shape{background:#c9cbe6}
@@ -329,7 +341,8 @@ const ICONS = {
   ad:'<path d="M3 10v4h3l9 5V5l-9 5zM18 9a4 4 0 010 6"/>',
   apps:'<path d="M4 4h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM17 4v6M14 7h6"/>',
   tool:'<path d="M4 20l4-1L19 8l-3-3L5 16zM13 20h7"/>',
-  reel:'<path d="M6 3h12v18H6zM10 9l5 3-5 3z"/>'
+  reel:'<path d="M6 3h12v18H6zM10 9l5 3-5 3z"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>'
 };
 function railButton(icon, label, onclick){
   const b = h("button", {type:"button", onclick});
@@ -646,6 +659,8 @@ function strokePath(g, pts, w, hh, ox, oy, width, color){
 }
 const TD = .5;
 let tmp, pageNo = 1, pageCount = 1, sceneTime = 0;
+/* a hidden page keeps its place and length but shows as black */
+const drawPage = (g, c, W, H) => { if (!c.hidden) return drawClipBase(g, c, W, H); g.fillStyle = "#000"; g.fillRect(0, 0, W, H); };
 function paint(g, p, t, W, H, animate = true){
   const starts = clipStarts(p);
   let i = starts.findLastIndex(s => t >= s - 1e-6);
@@ -655,22 +670,22 @@ function paint(g, p, t, W, H, animate = true){
   sceneTime = t; paintingProject = p;
   if (animate && prev && prev.transition !== "none" && into < TD) {
     const k = into / TD;
-    drawClipBase(g, prev, W, H);
+    drawPage(g, prev, W, H);
     tmp ||= document.createElement("canvas");
     if (tmp.width !== W || tmp.height !== H) { tmp.width = W; tmp.height = H; }
-    drawClipBase(tmp.getContext("2d"), c, W, H);
+    drawPage(tmp.getContext("2d"), c, W, H);
     g.save();
     if (prev.transition === "fade") { g.globalAlpha = k; g.drawImage(tmp, 0, 0); }
     else if (prev.transition === "slide") g.drawImage(tmp, W * (1 - k), 0);
     else if (prev.transition === "wipe") { g.beginPath(); g.rect(0, 0, W * k, H); g.clip(); g.drawImage(tmp, 0, 0); }
     else { const s = 1.4 - .4 * k; g.globalAlpha = k; g.drawImage(tmp, W * (1 - s) / 2, H * (1 - s) / 2, W * s, H * s); }
     g.restore();
-  } else if (animate && c.bg) {
+  } else if (animate && c.bg && !c.hidden) {
     const z = 1 + .028 * Math.sin(Math.PI * clamp(into / c.dur, 0, 1));
     g.save(); g.translate(W / 2, H * .52); g.scale(z, z); g.translate(-W / 2, -H * .52); drawClipBase(g, c, W, H); g.restore();
-  } else drawClipBase(g, c, W, H);
-  for (const it of p.items) if (t >= it.start && t < it.start + it.dur) drawItem(g, it, t, W, H, animate);
-  if (animate && c.bg && i && into < .7) reelBurst(g, W, H, into);
+  } else drawPage(g, c, W, H);
+  for (const it of p.items) if (!it.hidden && t >= it.start && t < it.start + it.dur) drawItem(g, it, t, W, H, animate);
+  if (animate && c.bg && !c.hidden && i && into < .7) reelBurst(g, W, H, into);
 }
 
 /* ---------- editor state ---------- */
@@ -700,6 +715,25 @@ function history(from, to){
   clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); refresh();
 }
 const find = () => sel && (sel.list === "clips" ? P.clips : sel.list === "audios" ? P.audios : P.items).find(x => x.id === sel.id);
+/* what is stacked on the page at the current time, front first */
+function drawLayers(){
+  const box = $("layerList"); if (!box) return;
+  const starts = clipStarts(P), no = Math.max(0, starts.findLastIndex(s => T >= s - 1e-6)), page = P.clips[no];
+  const now = x => T >= x.start && T < x.start + x.dur, items = P.items.filter(now).reverse(), audios = P.audios.filter(now);
+  const key = JSON.stringify([no, !!page.hidden, sel?.id, items.map(i => [i.id, !!i.hidden, layerName(i), i.mediaId]), audios.map(a => [a.id, !!a.hidden])]);
+  if (key === box.dataset.key) return;
+  box.dataset.key = key;
+  const row = (list, o, name, src) => h("div", {class:"layer" + (sel?.id === o.id ? " sel" : "") + (o.hidden ? " off" : "")},
+    eye([o], name), h("button", {type:"button", onclick:() => select(list, o.id)}, src ? h("img", {src, alt:""}) : "", h("span", {}, name)));
+  const all = [...items, page, ...audios];
+  box.replaceChildren(
+    h("div", {class:"chips", style:"display:flex;gap:6px;margin-bottom:10px"},
+      h("button", {type:"button", onclick:() => setHidden(all.filter(o => !o.hidden), true)}, "すべて非表示"),
+      h("button", {type:"button", onclick:() => setHidden(all.filter(o => o.hidden), false)}, "すべて表示")),
+    ...items.map(it => row("items", it, layerName(it), it.type === "image" ? media.get(it.mediaId)?.thumb : "")),
+    row("clips", page, `ページ${no + 1}（背景）`, media.get(page.mediaId)?.thumb || ""),
+    ...audios.map((a, i) => row("audios", a, "音声 " + (i + 1), "")));
+}
 function select(list, id){ sel = id ? {list, id} : null; refresh(); }
 
 /* ---------- playback ---------- */
@@ -708,6 +742,7 @@ function startAudio(from){
   const a = audio(); a.resume();
   for (const au of P.audios) {
     const m = media.get(au.mediaId);
+    if (au.hidden) continue;
     const end = Math.min(au.start + au.dur, total(P));
     if (!m || end <= from) continue;
     const src = a.createBufferSource(), gain = a.createGain();
@@ -732,7 +767,7 @@ function syncVideos(){
     if (!m || T < starts[i] || T >= starts[i] + c.dur) return;
     active.add(m.el);
     const want = Math.min(c.trim + T - starts[i], m.duration - .05);
-    m.el.volume = clamp(c.volume, 0, 1);
+    m.el.volume = c.hidden ? 0 : clamp(c.volume, 0, 1);
     if (playing) {
       if (Math.abs(m.el.currentTime - want) > .3) m.el.currentTime = want;
       if (m.el.paused) m.el.play().catch(() => {});
@@ -783,12 +818,14 @@ function render(){
   drawSel();
   $("tNow").textContent = fmt(T); $("tAll").textContent = fmt(total(P));
   $("tPair").textContent = fmt(T) + " / " + fmt(total(P));
-  $("playhead").style.left = 12 + T * pps + "px";
+  $("playhead").style.left = TL_LEFT + T * pps + "px";
+  drawLayers();
 }
+const TL_LEFT = 44;
 const HANDLES = {nw:[0,0], ne:[100,0], sw:[0,100], se:[100,100], w:[0,50], e:[100,50], n:[50,0], s:[50,100], rot:[50,100]};
 function drawSel(){
   const box = $("selbox"), it = sel?.list === "items" && find();
-  box.hidden = !it || playing || viewOnly || !!tool || !!exporting || T < it.start || T >= it.start + it.dur;
+  box.hidden = !it || it.hidden || playing || viewOnly || !!tool || !!exporting || T < it.start || T >= it.start + it.dur;
   if (box.hidden) return;
   Object.assign(box.style, {left:(it.x - it.w / 2) * 100 + "%", top:(it.y - it.h / 2) * 100 + "%", width:it.w * 100 + "%", height:it.h * 100 + "%", transform:`rotate(${it.rot}deg)`});
   if (!box.childElementCount) for (const [name, [x, y]] of Object.entries(HANDLES)) {
@@ -836,6 +873,7 @@ function drawFloat(){
     const input = h("input", {type:"number", min:.3, max:600, step:.1, value:o.dur});
     modal("表示する長さ（秒）", input, [["キャンセル"], ["決定", () => { const v = +input.value; if (v >= .3) { o.dur = round(Math.min(v, 600)); commit(); } }, "primary"]]);
   }));
+  box.append(b(o.hidden ? "表示" : "非表示", () => setHidden([o], !o.hidden), o.hidden ? "on" : ""));
   box.append(b(o.locked ? "ロック解除" : "ロック", () => { o.locked = !o.locked; commit(); }, o.locked ? "on" : ""), b("複製", duplicate), b("削除", remove));
 }
 function refresh(){
@@ -854,8 +892,25 @@ function drag(e, onMove, onEnd){
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 }
 const round = v => Math.round(v * 10) / 10;
+const EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM4 4l16 16"/></svg>';
+function setHidden(objs, hidden){
+  if (viewOnly || !objs.length) return;
+  for (const o of objs) { if (hidden) o.hidden = true; else delete o.hidden; }
+  commit();
+  if (playing) { pause(); play(); }
+}
+/* one eye for one layer, or for everything on a timeline track */
+function eye(objs, name){
+  const off = objs.every(o => o.hidden), label = name + (off ? "を表示する" : "を非表示にする");
+  const b = h("button", {type:"button", class:"eye" + (off ? " off" : ""), title:label, "aria-label":label, "aria-pressed":String(!off),
+    onpointerdown:e => e.stopPropagation(), onclick:() => setHidden(objs, !off)});
+  b.innerHTML = off ? EYE_OFF : EYE;
+  return b;
+}
+const layerName = it => it.type === "text" ? it.text.replace(/\n/g, " ") : {image:"画像", chara:"キャラクター", card:"図解", draw:"手書き"}[it.type] || "図形";
 function block(list, obj, left, cls, label){
-  const el = h("div", {class:"block " + cls + (sel?.id === obj.id ? " sel" : "")}, label);
+  const el = h("div", {class:"block " + cls + (sel?.id === obj.id ? " sel" : "") + (obj.hidden ? " off" : "")}, label);
   el.style.left = left * pps + "px"; el.style.width = Math.max(14, obj.dur * pps) + "px";
   const place = () => { if (list !== "clips") el.style.left = obj.start * pps + "px"; el.style.width = Math.max(14, obj.dur * pps) + "px"; };
   const handle = side => h("div", {class:"handle " + side, onpointerdown(e){
@@ -910,11 +965,11 @@ function block(list, obj, left, cls, label){
 const TRANS = {none:"なし", fade:"フェード", slide:"スライド", wipe:"ワイプ", zoom:"ズーム"};
 function drawTimeline(){
   const dur = total(P), end = Math.max(dur, ...P.items.map(i => i.start + i.dur), ...P.audios.map(a => a.start + a.dur));
-  const width = Math.max($("timeline").clientWidth - 24, (end + 4) * pps);
-  $("tlInner").style.width = width + 12 + "px";
+  const width = Math.max($("timeline").clientWidth - TL_LEFT - 12, (end + 4) * pps);
+  $("tlInner").style.width = width + TL_LEFT + "px";
   const ruler = $("ruler"); ruler.replaceChildren();
   const step = pps >= 80 ? 1 : pps >= 35 ? 2 : pps >= 18 ? 5 : 10;
-  for (let s = 0; s * pps < width; s += step) { const m = h("span", {}, s + "秒"); m.style.left = 12 + s * pps + "px"; ruler.append(m); }
+  for (let s = 0; s * pps < width; s += step) { const m = h("span", {}, s + "秒"); m.style.left = TL_LEFT + s * pps + "px"; ruler.append(m); }
   const rows = [];
   for (const it of P.items) {
     let row = rows.find(r => r.every(o => it.start >= o.start + o.dur - .01 || it.start + it.dur <= o.start + .01));
@@ -923,8 +978,7 @@ function drawTimeline(){
   }
   const tracks = $("tracks"); tracks.replaceChildren();
   for (const row of rows.slice().reverse())
-    tracks.append(h("div", {class:"track"}, row.map(it => block("items", it, it.start, it.type === "text" ? "" : "shape",
-      it.type === "text" ? it.text.replace(/\n/g, " ") : it.type === "image" ? "画像" : it.type === "chara" ? "キャラクター" : it.type === "card" ? "図解" : it.type === "draw" ? "手書き" : "図形"))));
+    tracks.append(h("div", {class:"track"}, eye(row, "このトラック"), row.map(it => block("items", it, it.start, it.type === "text" ? "" : "shape", layerName(it)))));
   const starts = clipStarts(P), v = h("div", {class:"track video"});
   P.clips.forEach((c, i) => {
     const m = media.get(c.mediaId);
@@ -942,7 +996,7 @@ function drawTimeline(){
     }
   });
   const add = h("button", {id:"addClip", title:"ページを追加", onclick:addPage}, "+");
-  add.style.left = dur * pps + 10 + "px"; v.append(add); tracks.append(v);
+  add.style.left = dur * pps + 10 + "px"; v.append(add, eye(P.clips, "ページのトラック")); tracks.append(v);
   for (const au of P.audios) {
     const m = media.get(au.mediaId), c = h("canvas", {width:600, height:40});
     if (m) {
@@ -952,7 +1006,7 @@ function drawTimeline(){
         g.fillRect(x, 20 - a / 2, 2, a);
       }
     }
-    tracks.append(h("div", {class:"track audio"}, block("audios", au, au.start, "audio", c)));
+    tracks.append(h("div", {class:"track audio"}, eye([au], "この音声"), block("audios", au, au.start, "audio", c)));
   }
 }
 function addPage(){
@@ -1228,7 +1282,7 @@ function paintStroke(e, r){
     const rub = ev => {
       const [px, py] = at(ev);
       for (const it of P.items) {
-        if (it.type !== "draw" || it.locked || T < it.start || T >= it.start + it.dur) continue;
+        if (it.type !== "draw" || it.hidden || it.locked || T < it.start || T >= it.start + it.dur) continue;
         const a = it.rot * Math.PI / 180, keep = it.strokes.filter(st => !st.pts.some(([u, v]) => {
           const lx = (u - .5) * it.w * r.width, ly = (v - .5) * it.h * r.height;
           return Math.hypot(it.x * r.width + lx * Math.cos(a) - ly * Math.sin(a) - px * r.width, it.y * r.height + lx * Math.sin(a) + ly * Math.cos(a) - py * r.height) < 14;
@@ -1243,7 +1297,7 @@ function paintStroke(e, r){
   }
   if (tool === "imgerase") {
     const it = sel?.list === "items" && find();
-    if (!it || it.type !== "image" || it.locked) return toast("消したい画像を選んでください");
+    if (!it || it.type !== "image" || it.hidden || it.locked) return toast("消したい画像を選んでください");
     const local = ev => {
       const [px, py] = at(ev), a = -it.rot * Math.PI / 180, dx = (px - it.x) * r.width, dy = (py - it.y) * r.height;
       let u = (dx * Math.cos(a) - dy * Math.sin(a)) / (it.w * r.width) + .5, v = (dx * Math.sin(a) + dy * Math.cos(a)) / (it.h * r.height) + .5;
@@ -1706,7 +1760,7 @@ canvas.addEventListener("pointerdown", e => {
   const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
   if (tool) return paintStroke(e, r);
   const local = it => { const a = -it.rot * Math.PI / 180, dx = px - it.x * r.width, dy = py - it.y * r.height; return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)]; };
-  const hit = [...P.items].reverse().find(it => { if (T < it.start || T >= it.start + it.dur) return false; const [lx, ly] = local(it); return Math.abs(lx) <= it.w * r.width / 2 && Math.abs(ly) <= it.h * r.height / 2; });
+  const hit = [...P.items].reverse().find(it => { if (it.hidden || T < it.start || T >= it.start + it.dur) return false; const [lx, ly] = local(it); return Math.abs(lx) <= it.w * r.width / 2 && Math.abs(ly) <= it.h * r.height / 2; });
   if (painting) {
     const starts = clipStarts(P), page = P.clips[starts.findLastIndex(x => T >= x)];
     const target = hit || page, from = painting; stopPainting();
@@ -1716,8 +1770,9 @@ canvas.addEventListener("pointerdown", e => {
   sel = {list:"items", id:hit.id}; drawTimeline(); drawProps(); drawFloat(); render();
   startTransform(e, "move");
 });
+$("timeline").addEventListener("scroll", () => $("tlInner").style.setProperty("--sx", $("timeline").scrollLeft + "px"));
 $("ruler").addEventListener("pointerdown", e => {
-  const at = ev => seek((ev.clientX - $("tlInner").getBoundingClientRect().left - 12) / pps);
+  const at = ev => seek((ev.clientX - $("tlInner").getBoundingClientRect().left - TL_LEFT) / pps);
   at(e); drag(e, (dx, dy, ev) => at(ev));
 });
 
@@ -1847,6 +1902,11 @@ async function openPanel(name){
   } else if (panelName === "brand") {
     title("ブランド");
     await brandPanel(box);
+  } else if (panelName === "layers") {
+    title("レイヤー");
+    box.append(h("p", {class:"empty"}, "今の時間に表示される重なりを、手前から順に並べています。目のアイコンで表示と非表示を切り替えます。非表示のものは、プレビューと書き出しに出ません。"),
+      h("div", {id:"layerList"}));
+    drawLayers();
   } else if (panelName === "reel") {
     title("キャラリール");
     reelPanel(box);
@@ -2757,7 +2817,7 @@ let paintingProject = null;
 /* mouth shape at time t: follows the narration audio if there is one, otherwise the subtitle on screen */
 function mouthAt(p, t){
   if (!p) return null;
-  const voices = p.audios.filter(a => typeof a.lip === "string");
+  const voices = p.audios.filter(a => !a.hidden && typeof a.lip === "string");
   if (voices.length) {
     const a = voices.find(a => t >= a.start && t < a.start + a.dur), m = a && media.get(a.mediaId);
     if (!m?.buffer) return null;
@@ -2767,7 +2827,7 @@ function mouthAt(p, t){
     if (!list.length) return "aiueo"[Math.floor(t * 8) % 5];
     return list[Math.min(list.length - 1, Math.floor(voiced[i] / (voiced[env.length] || 1) * list.length))];
   }
-  const s = p.items.find(i => i.sub && t >= i.start && t < i.start + i.dur);
+  const s = p.items.find(i => i.sub && !i.hidden && t >= i.start && t < i.start + i.dur);
   if (!s) return null;
   const list = vowelsOf(s.read || s.text);
   return list[Math.floor((t - s.start) / Math.max(.05, s.dur) * list.length)] ?? null;
@@ -3458,7 +3518,7 @@ $("homeRail").append(
   railButton("reel", "キャラリール", newReel),
   railButton("apps", "アプリ", () => { homeTab = "apps"; drawHome(); $("homeMain").scrollTo({top:0}); }),
   railButton("trash", "ゴミ箱", trashDialog));
-for (const [k, icon, label] of [["tpl","tpl","テンプレート"],["reel","reel","キャラリール"],["shape","shape","素材"],["text","text","テキスト"],["brand","brand","ブランド"],["up","upload","アップロード"],["tool","tool","ツール"],["proj","folder","プロジェクト"],["apps","apps","アプリ"]]) {
+for (const [k, icon, label] of [["tpl","tpl","テンプレート"],["reel","reel","キャラリール"],["shape","shape","素材"],["layers","layers","レイヤー"],["text","text","テキスト"],["brand","brand","ブランド"],["up","upload","アップロード"],["tool","tool","ツール"],["proj","folder","プロジェクト"],["apps","apps","アプリ"]]) {
   const b = railButton(icon, label, () => openPanel(k)); b.dataset.k = k; $("editRail").append(b);
 }
 {
